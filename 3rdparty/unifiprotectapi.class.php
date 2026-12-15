@@ -25,6 +25,9 @@ class unifiprotectapi {
     private $api_key = '';
     private $baseurl = '';
     private $is_logged_in = false;
+    private $version;
+    private $events;
+    private $retryEventsAt = 0;
     private $ssl_verify_peer = false;
     private $ssl_verify_host = false;
     private $request_timeout = 30;
@@ -40,7 +43,7 @@ class unifiprotectapi {
         $this->api_key = trim((string) $api_key);
         $this->baseurl = rtrim(trim((string) $baseurl), '/');
 
-        if ($this->api_key === '') {
+        if ($this->api_key === '' || preg_match('/[\r\n]/', $this->api_key)) {
             throw new InvalidArgumentException('The UniFi Protect API key is missing');
         }
         if (!filter_var($this->baseurl, FILTER_VALIDATE_URL)) {
@@ -72,11 +75,13 @@ class unifiprotectapi {
             return false;
         }
 
+        $this->version = $meta['applicationVersion'];
         $this->is_logged_in = true;
         return true;
     }
 
     public function logout() {
+        $this->events = null;
         $this->is_logged_in = false;
         return true;
     }
@@ -126,7 +131,8 @@ class unifiprotectapi {
         }
 
         $nvr['name'] = $this->device_name($nvr, 'UniFi Protect');
-        $nvr['type'] = 'nvr';
+        $nvr['type'] = $nvr['type'] ?? 'nvr';
+        $nvr['version'] = $this->version;
         $nvr['state'] = 1;
         return $nvr;
     }
@@ -148,7 +154,6 @@ class unifiprotectapi {
                 return false;
             }
             $camera['name'] = $this->device_name($camera, 'Camera');
-            $camera['type'] = 'camera';
             $camera['isConnected'] = $camera['state'] === 'CONNECTED';
         }
         unset($camera);
@@ -173,12 +178,29 @@ class unifiprotectapi {
                 return false;
             }
             $chime['name'] = $this->device_name($chime, 'Chime');
-            $chime['type'] = 'chime';
             $chime['isConnected'] = $chime['state'] === 'CONNECTED';
         }
         unset($chime);
 
         return $chimes;
+    }
+
+    /** Keep one subscription per daemon. A failed stream must not stop REST polling. */
+    public function get_events() {
+        if (time() < $this->retryEventsAt) {
+            return;
+        }
+        try {
+            if ($this->events === null) {
+                require_once __DIR__ . '/unifiprotectevents.class.php';
+                $this->events = new unifiprotectEvents($this->baseurl, $this->api_key, $this->ssl_verify_peer);
+            }
+            yield from $this->events->read();
+        } catch (RuntimeException $e) {
+            $this->events = null;
+            $this->retryEventsAt = time() + 15;
+            throw $e;
+        }
     }
 
     /** @return string|false JPEG payload */

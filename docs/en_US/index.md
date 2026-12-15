@@ -1,45 +1,32 @@
-# UniFi Protect plugin
+# UniFi Protect for Jeedom
 
-## Description
+Jeedom connects directly to the UniFi console through the [official Protect Integration API](https://developer.ui.com/protect). The plugin discovers the NVR, cameras and chimes. It refreshes device states over HTTPS and receives live camera events via WebSocket.
 
-This plugin connects Jeedom to UniFi Protect through the official Integration API and an API key. It discovers the controller, cameras and chimes, reports their connection state, and provides camera snapshots.
+## Upgrading
 
-## Compatibility
+The upgrade removes the saved username and password. Prepare an API key and review scenarios before the first discovery. Discovery reuses existing devices and preserves compatible command IDs. The following commands are removed from the profiles because the official Protect 7.4.119 API does not expose them.
 
-The controller must run a UniFi Protect version exposing the official `/proxy/protect/integration/v1` API. See the [tested equipment list](https://compatibility.jeedom.com/index.php?v=d&p=home&plugin=unifiprotect).
+- **Cameras** — recording state, reading and changing the recording mode, event score and last seen time.
+- **Chimes** — last seen time.
+- **NVR** — uptime, last seen time, SSH state, error code, CPU, memory and storage metrics.
 
-## Plugin configuration
+Per-user notification settings are also unavailable.
 
-1. Sign in to [UniFi Site Manager](https://unifi.ui.com/).
-2. Open **Settings → API Keys**, create a key and copy it. The key is displayed only once.
-3. Configure the plugin with:
-   - **UniFi Protect controller**: the controller local IP address or hostname and HTTPS port, usually `443`;
-   - **UniFi Protect API key**: the key created in UniFi Site Manager;
-   - **Refresh rate**: the interval between device-state requests.
-4. Save, then click **Find UniFi Protect equipment**.
+## Setup
 
-The API key fully replaces the former username and password. After upgrading the plugin, a key must be configured before synchronization can run again.
-
-If the Camera plugin is installed, Protect cameras are automatically created in it so their snapshots are available.
+1. Open **Protect → Integrations** or **Settings → Control Plane → Integrations** on your UniFi console, depending on the version. Create and copy an API key with access to Protect.
+2. In Jeedom, enter the console’s local IP address or hostname, HTTPS port (443 by default) and API key.
+3. Save, click **Find UniFi Protect equipment** and restart the plugin daemon.
+4. Adjust the device refresh interval if needed (default 3 seconds). Live events use a separate connection. **Disable live events** retains the previous setting.
 
 ## Available information
 
-### Controller
+- **NVR** — API availability and Protect version.
+- **Cameras and chimes** — connection state. The plugin displays device models and MAC addresses when supplied by Protect.
+- **Camera plugin** — if installed, cameras are created automatically with JPEG snapshots.
 
-- API availability state;
-- official id and `modelKey`.
+## Live events
 
-### Camera
+The daemon receives new camera events, event times, last motion and doorbell rings. For smart zone detections, the event command reports the first detected type, such as `person` or `vehicle`. The last ring command is visible by default on recognized doorbells.
 
-- connection state;
-- official state (`CONNECTED`, `CONNECTING`, or `DISCONNECTED`);
-- high-quality JPEG snapshot.
-
-### Chime
-
-- connection state;
-- official state.
-
-## Official API limitations
-
-The official API does not currently provide detailed NVR telemetry, recording state, recording-mode control, or a REST event history. The former commands for these features are therefore removed when the plugin is upgraded.
+The daemon reconnects to the local WebSocket automatically. Events missed while disconnected are not replayed. A manual refresh only updates device states.

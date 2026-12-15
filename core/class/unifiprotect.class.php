@@ -23,7 +23,7 @@ class unifiprotect extends eqLogic {
 	/***************************Attributs*******************************/
 	/** @var \unifiprotectapi */
 	private static $_unifiprotectController = null;
-	public static $_encryptConfigKey = array('controller_api_key');
+	public static $_encryptConfigKey = array('controller_ip', 'controller_api_key');
 
 	public static function cronDaily() {
 		self::deamon_start();
@@ -58,7 +58,7 @@ class unifiprotect extends eqLogic {
 		$cron->setClass('unifiprotect');
 		$cron->setFunction('pull');
 		$cron->setDeamon(1);
-		$cron->setDeamonSleepTime(config::byKey('DeamonSleepTime', 'unifiprotect', 3, true));
+		$cron->setDeamonSleepTime(1);
 		$cron->setEnable(1);
 		$cron->setSchedule('* * * * *');
 		$cron->setTimeout(1440);
@@ -78,11 +78,10 @@ class unifiprotect extends eqLogic {
 
 	public static function deamon_stop() {
 		$cron = cron::byClassAndFunction('unifiprotect', 'pull');
-		if (!is_object($cron)) {
-			throw new Exception(__('Tache cron introuvable', __FILE__));
-		}
 		self::killController();
-		$cron->halt();
+		if (is_object($cron)) {
+			$cron->halt();
+		}
 	}
 
 	/**
@@ -121,11 +120,7 @@ class unifiprotect extends eqLogic {
 	}
 
 	public static function getController() {
-		$controller = self::login();
-		if (!$controller) {
-			return false;
-		}
-		return $controller;
+		return self::$_unifiprotectController ?? self::login();
 	}
 
 	public static function killController() {
@@ -138,81 +133,25 @@ class unifiprotect extends eqLogic {
 	public static function login() {
 		$controller_api_key = config::byKey('controller_api_key', 'unifiprotect', '', true);
 		$controller_url = 'https://' . config::byKey('controller_ip', 'unifiprotect', '', true) . ':' . config::byKey('controller_port', 'unifiprotect', '443', true);
-		if (self::$_unifiprotectController === null) {
-			try {
-				self::$_unifiprotectController = new unifiprotectapi($controller_api_key, $controller_url);
-			} catch (Exception $e) {
-				log::add('unifiprotect', 'error', $e->getMessage());
+		try {
+			$controller = new unifiprotectapi($controller_api_key, $controller_url);
+			if ($controller->login() !== true) {
+				log::add('unifiprotect', 'warning', $controller->get_last_error_message());
 				return false;
 			}
-		}
-		if (is_object(self::$_unifiprotectController)) {
-			$login = self::$_unifiprotectController->login();
-			if ($login !== true) {
-				if (is_int($login)) {
-					log::add('unifiprotect', 'warning', "Erreur d'accès à l'API officielle UniFi Protect, vérifiez la clé API (HTTP code: $login): " . self::$_unifiprotectController->get_last_error_message());
-				} else {
-					log::add('unifiprotect', 'warning', "Erreur d'accès à l'API officielle UniFi Protect: " . self::$_unifiprotectController->get_last_error_message());
-				}
-				return false;
-			}
-		} else {
-			log::add('unifiprotect', 'error', "Erreur création client vers : " . $controller_url);
+		} catch (Exception $e) {
+			log::add('unifiprotect', 'error', $e->getMessage());
 			return false;
 		}
-		return self::$_unifiprotectController;
+		self::$_unifiprotectController = $controller;
+		return $controller;
 	}
 
 	public static function sync() {
-		$controller = self::getController();
-		if ($controller  === false) {
-			throw new Exception(__('Impossible de se connecter à l’API officielle UniFi Protect', __FILE__));
-		}
-		$datas = $controller->get_server_info();
-		if (!is_array($datas) || !isset($datas['nvr'], $datas['cameras'], $datas['chimes'])) {
-			throw new Exception(__('Réponse invalide de l’API officielle UniFi Protect', __FILE__) . ' : ' . $controller->get_last_error_message());
-		}
-		log::add('unifiprotect', 'info', "Sync data : " . json_encode($datas));
-
-		$nvr = $datas['nvr'];
-		log::add('unifiprotect', 'info', "Find NVR " . $nvr['name'] . " (" . $nvr['id'] . ")");
-		$eqLogic = self::findEquipment($nvr, 'nvr');
-		if (!is_object($eqLogic)) {
-			$eqLogic = new unifiprotect();
-			$eqLogic->setName($nvr['name']);
-			$eqLogic->setIsEnable(1);
-			$eqLogic->setIsVisible(1);
-			$eqLogic->setLogicalId('nvr::' . $nvr['id']);
-			$eqLogic->setEqType_name('unifiprotect');
-		}
-		$eqLogic->setConfiguration('type', 'nvr');
-		$eqLogic->setConfiguration('isNVR', true);
-		$eqLogic->setConfiguration('isCamera', false);
-		$eqLogic->setConfiguration('isChime', false);
-		$eqLogic->setConfiguration('device_id', $nvr['id']);
-		$eqLogic->setConfiguration('model_key', $nvr['modelKey']);
-		$eqLogic->save();
-
+		$datas = self::serverInfo();
+		self::syncDevice($datas['nvr'], 'nvr');
 		foreach ($datas['cameras'] as $camera) {
-			log::add('unifiprotect', 'info', "Find camera " . $camera['name'] . " (" . $camera['mac'] . ")");
-			$eqLogic = self::findEquipment($camera, 'camera');
-			if (!is_object($eqLogic)) {
-				$eqLogic = new unifiprotect();
-				$eqLogic->setName($camera['name']);
-				$eqLogic->setIsEnable(1);
-				$eqLogic->setIsVisible(1);
-				$eqLogic->setLogicalId($camera['mac']);
-				$eqLogic->setEqType_name('unifiprotect');
-			}
-			$eqLogic->setConfiguration('type', 'camera');
-			$eqLogic->setConfiguration('isNVR', false);
-			$eqLogic->setConfiguration('isCamera', true);
-			$eqLogic->setConfiguration('isChime', false);
-			$eqLogic->setConfiguration('device_id', $camera['id']);
-			$eqLogic->setConfiguration('mac', $camera['mac']);
-			$eqLogic->setConfiguration('model_key', $camera['modelKey']);
-			$eqLogic->save();
-
+			self::syncDevice($camera, 'camera');
 			if (class_exists('camera')) {
 				$camera_jeedom = eqLogic::byLogicalId($camera['id'], 'camera');
 				if (!is_object($camera_jeedom)) {
@@ -220,36 +159,54 @@ class unifiprotect extends eqLogic {
 					$camera_jeedom->setIsEnable(1);
 					$camera_jeedom->setIsVisible(1);
 					$camera_jeedom->setName($camera['name']);
+					$camera_jeedom->setEqType_name('camera');
+					$camera_jeedom->setLogicalId($camera['id']);
 				}
 				$camera_jeedom->setConfiguration('ip', $camera['id']);
 				$camera_jeedom->setConfiguration('urlStream', 'unifiprotect::get_snapshot');
-				$camera_jeedom->setEqType_name('camera');
-				$camera_jeedom->setLogicalId($camera['id']);
-				$camera_jeedom->save(true);
+				$camera_jeedom->save();
 			}
+		}
+		foreach ($datas['chimes'] as $chime) {
+			self::syncDevice($chime, 'chime');
+		}
+		self::updateStates($datas);
+	}
+
+	private static function syncDevice($device, $kind) {
+		$eqLogic = self::findEquipment($device, $kind);
+		if (!is_object($eqLogic)) {
+			$eqLogic = new unifiprotect();
+			$eqLogic->setName($device['name']);
+			$eqLogic->setIsEnable(1);
+			$eqLogic->setIsVisible(1);
+			$eqLogic->setLogicalId($kind === 'nvr' ? 'nvr::' . $device['id'] : $device['mac']);
+			$eqLogic->setEqType_name('unifiprotect');
 		}
 
-		foreach ($datas['chimes'] as $chime) {
-			log::add('unifiprotect', 'info', "Find chime " . $chime['name'] . " (" . $chime['mac'] . ")");
-			$eqLogic = self::findEquipment($chime, 'chime');
-			if (!is_object($eqLogic)) {
-				$eqLogic = new unifiprotect();
-				$eqLogic->setName($chime['name']);
-				$eqLogic->setIsEnable(1);
-				$eqLogic->setIsVisible(1);
-				$eqLogic->setLogicalId($chime['mac']);
-				$eqLogic->setEqType_name('unifiprotect');
-			}
-			$eqLogic->setConfiguration('type', 'chime');
-			$eqLogic->setConfiguration('isNVR', false);
-			$eqLogic->setConfiguration('isCamera', false);
-			$eqLogic->setConfiguration('isChime', true);
-			$eqLogic->setConfiguration('device_id', $chime['id']);
-			$eqLogic->setConfiguration('mac', $chime['mac']);
-			$eqLogic->setConfiguration('model_key', $chime['modelKey']);
-			$eqLogic->save();
+		// Before Protect exposed the model, Jeedom used its name as the profile.
+		$model = $device['type'] ?? '';
+		if (!is_string($model) || $model === '' || $model === $kind || $model === 'UNKNOWN') {
+			$model = $eqLogic->getConfiguration('model', $eqLogic->getConfiguration('type'));
 		}
-		self::pull();
+		if ($model !== '' && $model !== $kind) {
+			$eqLogic->setConfiguration('model', $model);
+		}
+		$eqLogic->setConfiguration('type', $kind);
+		$eqLogic->setConfiguration('isNVR', $kind === 'nvr');
+		$eqLogic->setConfiguration('isCamera', $kind === 'camera');
+		$eqLogic->setConfiguration('isChime', $kind === 'chime');
+		$eqLogic->setConfiguration('device_id', $device['id']);
+		$eqLogic->setConfiguration('model_key', $device['modelKey']);
+		foreach (array('mac', 'guid') as $field) {
+			if (isset($device[$field]) && is_string($device[$field])) {
+				$eqLogic->setConfiguration($field, $device[$field]);
+			}
+		}
+		if ($kind === 'nvr') {
+			$eqLogic->setConfiguration('hardware', $device['version']);
+		}
+		$eqLogic->save();
 	}
 
 	private static function findEquipment($device, $kind) {
@@ -271,51 +228,97 @@ class unifiprotect extends eqLogic {
 		return null;
 	}
 
-	public static function pull() {
-		/** @var unifiprotect[] $eqLogics */
-		$eqLogics = self::byType('unifiprotect', true);
+	private static function serverInfo() {
 		$controller = self::getController();
-		if ($controller  === false) {
-			foreach ($eqLogics as $eqLogic) {
-				$eqLogic->checkAndUpdateCmd('state', $eqLogic->getConfiguration('isNVR', false) ? 0 : 'DISCONNECTED');
-				$eqLogic->checkAndUpdateCmd('isConnected', 0);
-			}
+		if (!$controller) {
 			throw new Exception(__('Impossible de se connecter à l’API officielle UniFi Protect', __FILE__));
 		}
-		$server_info = $controller->get_server_info();
-		if (!is_array($server_info) || !isset($server_info['nvr'], $server_info['cameras'], $server_info['chimes'])) {
-			foreach ($eqLogics as $eqLogic) {
+		$datas = $controller->get_server_info();
+		if ($datas === false) {
+			throw new Exception(__('Réponse invalide de l’API officielle UniFi Protect', __FILE__) . ' : ' . $controller->get_last_error_message());
+		}
+		return $datas;
+	}
+
+	// Only the long-running Jeedom daemon owns the WebSocket subscription.
+	public static function pull() {
+		static $nextRefresh = 0;
+		if (time() >= $nextRefresh) {
+			try {
+				self::refreshDevices();
+				$nextRefresh = time() + max(1, (int) config::byKey('DeamonSleepTime', 'unifiprotect', 3));
+			} catch (Exception $e) {
+				log::add('unifiprotect', 'warning', $e->getMessage());
+				$nextRefresh = time() + 15;
+			}
+		}
+		if (!is_object(self::$_unifiprotectController) || config::byKey('dontGetEvent', 'unifiprotect', false)) {
+			return;
+		}
+		try {
+			$cameras = null;
+			foreach (self::$_unifiprotectController->get_events() as $event) {
+				if ($cameras === null) {
+					$cameras = array();
+					foreach (self::byType('unifiprotect', true) as $eqLogic) {
+						if ($eqLogic->getConfiguration('isCamera', false)) {
+							$cameras[$eqLogic->getConfiguration('device_id')] = $eqLogic;
+						}
+					}
+				}
+				if (isset($event['device']) && is_string($event['device']) && isset($cameras[$event['device']])) {
+					$cameras[$event['device']]->updateEvent($event);
+				}
+			}
+		} catch (RuntimeException $e) {
+			log::add('unifiprotect', 'warning', $e->getMessage());
+		}
+	}
+
+	private function updateEvent($event) {
+		if (!isset($event['id'], $event['start'], $event['type']) || !is_string($event['id']) || $event['id'] === ''
+			|| !is_numeric($event['start']) || $event['start'] <= 0 || !is_string($event['type']) || $event['type'] === '') {
+			return;
+		}
+		if ($this->getCache('event::lastId') === $event['id'] || $this->getCache('event::lastStart', 0) > $event['start']) {
+			return;
+		}
+		$date = date('Y-m-d H:i:s', (int) ($event['start'] / 1000));
+		$type = $event['type'];
+		if ($type === 'motion') {
+			$this->checkAndUpdateCmd('lastMotion', $date);
+		} elseif ($type === 'ring') {
+			$this->checkAndUpdateCmd('lastRing', $date);
+		} elseif ($type === 'smartDetectZone' && is_array($event['smartDetectTypes'] ?? null)
+			&& !empty($event['smartDetectTypes'][0]) && is_string($event['smartDetectTypes'][0])) {
+			$type = $event['smartDetectTypes'][0];
+		}
+		$this->checkAndUpdateCmd('event::lastDate', $date);
+		$this->checkAndUpdateCmd('event::last', $type);
+		$this->setCache('event::lastId', $event['id']);
+		$this->setCache('event::lastStart', $event['start']);
+	}
+
+	public static function refreshDevices() {
+		try {
+			$datas = self::serverInfo();
+		} catch (Exception $e) {
+			foreach (self::byType('unifiprotect', true) as $eqLogic) {
 				$eqLogic->checkAndUpdateCmd('state', $eqLogic->getConfiguration('isNVR', false) ? 0 : 'DISCONNECTED');
 				$eqLogic->checkAndUpdateCmd('isConnected', 0);
 			}
-			throw new Exception(__('Réponse invalide de l’API officielle UniFi Protect', __FILE__) . ' : ' . $controller->get_last_error_message());
+			throw $e;
 		}
-		log::add('unifiprotect', 'debug', "Pull data : " . json_encode($server_info));
-		foreach ($eqLogics as $eqLogic) {
-			$datas = null;
-			if ($eqLogic->getConfiguration('isCamera', false)) {
-				foreach ($server_info['cameras'] as $camera) {
-					if ($camera['id'] == $eqLogic->getConfiguration('device_id')) {
-						$datas = $camera;
-						break;
-					}
-				}
-			} else if ($eqLogic->getConfiguration('isChime', false)) {
-				foreach ($server_info['chimes'] as $chime) {
-					if ($chime['id'] == $eqLogic->getConfiguration('device_id')) {
-						$datas = $chime;
-						break;
-					}
-				}
-			} else {
-				$datas = $server_info['nvr'];
-			}
-			if ($datas == null) {
-				$eqLogic->checkAndUpdateCmd('state', 'DISCONNECTED');
-				$eqLogic->checkAndUpdateCmd('isConnected', 0);
-				continue;
-			}
-			$eqLogic->update_cmds($datas);
+		self::updateStates($datas);
+	}
+
+	private static function updateStates($datas) {
+		$devices = array_column(array_merge($datas['cameras'], $datas['chimes']), null, 'id');
+		foreach (self::byType('unifiprotect', true) as $eqLogic) {
+			$device = $eqLogic->getConfiguration('isNVR', false)
+				? $datas['nvr']
+				: ($devices[$eqLogic->getConfiguration('device_id')] ?? array('state' => 'DISCONNECTED', 'isConnected' => false));
+			$eqLogic->update_cmds($device);
 		}
 	}
 
@@ -333,7 +336,7 @@ class unifiprotect extends eqLogic {
 		}
 	}
 
-	public function get_snapshot(\eqLogic $_eqLogic) {
+	public static function get_snapshot(\eqLogic $_eqLogic) {
 		$controller = self::getController();
 		if (!is_object($controller)) {
 			return null;
@@ -357,14 +360,25 @@ class unifiprotect extends eqLogic {
 	}
 
 	public function applyModuleConfiguration() {
-		if ($this->getConfiguration('applyType') == $this->getConfiguration('type')) {
+		$type = $this->getConfiguration('type');
+		if (!in_array($type, array('nvr', 'camera', 'chime'), true) || $this->getConfiguration('applyType') === $type) {
 			return true;
 		}
 
-		$this->setConfiguration('applyType', $this->getConfiguration('type'));
+		// A full replacement also deletes custom commands. Retire only former plugin fields.
+		$obsolete = array(
+			'lastSeen', 'isRecording', 'event::lastScore', 'recordingSettings::mode', 'setRecordingMode', 'setNotification',
+			'nvr::uptime', 'nvr::lastSeen', 'nvr::isSshEnabled', 'nvr::errorCode', 'memory_used', 'tmpfs_used',
+			'nvr::systemInfo::cpu::averageLoad', 'nvr::systemInfo::cpu::temperature', 'nvr::storageStats::utilization'
+		);
+		foreach ($this->getCmd() as $cmd) {
+			if (in_array($cmd->getLogicalId(), $obsolete, true)) {
+				$cmd->remove();
+			}
+		}
+		$this->setConfiguration('applyType', $type);
 		$this->save(true);
-
-		$this->importConfig(false);
+		$this->importConfig();
 	}
 
 	public function importConfig(bool $_dontRemove = true) {
@@ -376,6 +390,14 @@ class unifiprotect extends eqLogic {
 			return true;
 		}
 		log::add(__CLASS__, 'info', "Apply configuration for device type " . $this->getConfiguration('type'));
+		$isDoorbell = stripos($this->getConfiguration('model'), 'doorbell') !== false;
+		foreach ($device['commands'] as $index => $command) {
+			if ($_dontRemove && is_object($this->getCmd(null, $command['logicalId']))) {
+				unset($device['commands'][$index]);
+			} elseif ($command['logicalId'] === 'lastRing' && $isDoorbell) {
+				$device['commands'][$index]['isVisible'] = '1';
+			}
+		}
 		$this->import($device, $_dontRemove);
 	}
 
@@ -386,8 +408,9 @@ class unifiprotect extends eqLogic {
 				return $customImage;
 			}
 		}
-		if (file_exists(__DIR__ . '/../config/devices/' .  $this->getConfiguration('type') . '.png')) {
-			return 'plugins/unifiprotect/core/config/devices/' .  $this->getConfiguration('type') . '.png';
+		$model = $this->getConfiguration('model', $this->getConfiguration('type'));
+		if (preg_match('/^[a-zA-Z0-9 ._-]+$/D', $model) && is_file(__DIR__ . '/../config/devices/' . $model . '.png')) {
+			return 'plugins/unifiprotect/core/config/devices/' . $model . '.png';
 		}
 		return false;
 	}
@@ -405,7 +428,10 @@ class unifiprotectCmd extends cmd {
 		if ($this->getType() == 'info') {
 			return;
 		}
-		unifiprotect::pull();
+		if ($this->getLogicalId() !== 'refresh') {
+			throw new Exception(__('Commande indisponible avec l’API officielle UniFi Protect', __FILE__));
+		}
+		unifiprotect::refreshDevices();
 	}
 
 	/************************Getteur Setteur****************************/

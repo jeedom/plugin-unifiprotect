@@ -1,45 +1,34 @@
 # Plugin UniFi Protect
 
-## Description
+Jeedom se connecte directement à la console UniFi Protect via son [API d’intégration officielle](https://developer.ui.com/protect). Le plugin découvre le NVR, les caméras et les carillons. Il reçoit les événements des caméras par WebSocket et actualise l’état des équipements par HTTPS.
 
-Ce plugin connecte Jeedom à UniFi Protect au moyen de l’API d’intégration officielle et d’une clé API. Il découvre le contrôleur, les caméras et les carillons, remonte leur état de connexion et fournit les snapshots des caméras.
+## Mise à jour depuis l’ancienne version
 
-## Compatibilité
+L’utilisateur et le mot de passe enregistrés dans le plugin sont supprimés à la mise à jour. Préparez une clé API et vérifiez les scénarios qui utilisent les commandes retirées avant la première synchronisation.
 
-Le contrôleur doit exécuter une version de UniFi Protect proposant l’API officielle `/proxy/protect/integration/v1`. Vous pouvez consulter [la liste des équipements testés](https://compatibility.jeedom.com/index.php?v=d&p=home&plugin=unifiprotect).
+Lors de la découverte, Jeedom réutilise les équipements existants et conserve les identifiants des commandes compatibles. Les commandes suivantes ne sont plus disponibles dans l’API officielle vérifiée avec Protect 7.4.119 et sont retirées des profils.
 
-## Configuration du plugin
+- **Caméras** — état d’enregistrement, lecture et changement du mode d’enregistrement, score du dernier événement et dernière communication avec Protect.
+- **Carillons** — dernière communication avec Protect.
+- **NVR** — durée de fonctionnement, dernière communication, état SSH, code erreur et mesures du processeur, de la mémoire et du stockage.
 
-1. Connectez-vous à [UniFi Site Manager](https://unifi.ui.com/).
-2. Ouvrez **Paramètres → Clés API**, créez une clé et copiez-la. La clé n’est affichée qu’une fois.
-3. Dans la configuration du plugin, renseignez :
-   - **Contrôleur UniFi Protect** : adresse IP ou nom d’hôte local du contrôleur et port HTTPS, généralement `443` ;
-   - **Clé API UniFi Protect** : clé créée dans UniFi Site Manager ;
-   - **Fréquence de rafraîchissement** : intervalle entre les lectures de l’état des équipements.
-4. Enregistrez, puis cliquez sur **Rechercher les équipements UniFi Protect**.
+Le réglage des notifications par utilisateur n’est plus disponible.
 
-La clé API remplace entièrement l’ancien utilisateur et son mot de passe. Après une mise à jour du plugin, il faut obligatoirement renseigner une clé avant de relancer la synchronisation.
+## Configuration
 
-Si le plugin Caméra est installé, les caméras Protect sont automatiquement créées dans celui-ci afin de rendre leurs snapshots disponibles.
+1. Sur la console UniFi, ouvrez **Protect → Intégrations** ou **Paramètres → Control Plane → Intégrations** selon la version. Créez une clé API ayant accès à Protect et copiez-la.
+2. Dans la configuration du plugin, saisissez l’adresse IP locale ou le nom d’hôte de la console, le port HTTPS (443 par défaut) et la clé API.
+3. Enregistrez, cliquez sur **Rechercher les équipements UniFi Protect**, puis redémarrez le démon du plugin.
+4. Si nécessaire, ajustez la **fréquence de rafraîchissement** des états (3 secondes par défaut). Le flux d’événements est indépendant de cet intervalle. L’option **Désactiver les événements en direct** conserve le réglage de l’ancienne version.
 
 ## Informations disponibles
 
-### Contrôleur
+- **NVR** — accessibilité de l’API et version de Protect.
+- **Caméras et carillons** — état de connexion. Le modèle et l’adresse MAC sont affichés lorsqu’ils sont fournis par la console.
+- **Plugin Caméra** — si ce plugin est installé, les caméras sont créées automatiquement et les instantanés JPEG sont accessibles depuis Jeedom.
 
-- état d’accès à l’API ;
-- identifiant et `modelKey` officiels.
+## Événements en direct
 
-### Caméra
+Le démon reçoit les nouveaux événements, leur date, le dernier mouvement et la dernière sonnerie. Lors d’une détection intelligente de zone, la commande **Événement** reprend le premier type détecté, par exemple `person` ou `vehicle`. La commande de sonnerie est visible par défaut sur les modèles de sonnette reconnus.
 
-- état de connexion ;
-- état officiel (`CONNECTED`, `CONNECTING` ou `DISCONNECTED`) ;
-- snapshot JPEG haute qualité.
-
-### Carillon
-
-- état de connexion ;
-- état officiel.
-
-## Limites de l’API officielle
-
-L’API officielle ne fournit pas actuellement la télémétrie système détaillée du NVR, l’état d’enregistrement, le mode d’enregistrement ni un historique REST des événements. Les anciennes commandes correspondantes sont donc retirées lors de la mise à jour du plugin.
+La connexion WebSocket est locale. Après une interruption, le démon se reconnecte automatiquement. Les événements survenus pendant la coupure ne sont pas récupérés. Un rafraîchissement manuel actualise uniquement les états.

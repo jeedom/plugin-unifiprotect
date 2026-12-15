@@ -6,6 +6,13 @@
 >
 >Recuerda que, si no hay información sobre la actualización, es porque esta se refiere únicamente a la actualización de la documentación, la traducción o el texto.
 
+# 15/12/2026
+
+- UniFi Protect utiliza ahora una clave API. Introdúzcala antes de buscar los dispositivos.
+- Los movimientos, las llamadas al timbre y las detecciones se reciben en directo. La conexión se restablece automáticamente sin recuperar los eventos perdidos.
+- Se conservan los modelos, las imágenes disponibles y los identificadores de los comandos compatibles.
+- Revise los escenarios antes de sincronizar. Ya no están disponibles el modo y estado de grabación, la puntuación del evento, la última comunicación ni la telemetría del NVR.
+
 # 24/08/2026
 
 - Incorporación de nuevas cámaras

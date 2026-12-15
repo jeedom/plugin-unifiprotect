@@ -48,7 +48,7 @@ if (!isConnect()) {
 						<a class="btn btn-default form-control bt_showPass roundedRight"><i class="fas fa-eye"></i></a>
 					</span>
 				</div>
-				<span class="help-block">{{Créez une clé depuis UniFi Site Manager, dans Paramètres → Clés API.}}</span>
+				<span class="help-block">{{Créez une clé API dans la rubrique Intégrations de votre console UniFi Protect.}}</span>
 			</div>
 		</div>
 		<div class="form-group">
@@ -69,6 +69,12 @@ if (!isConnect()) {
 					<input class="configKey form-control roundedLeft" data-l1key="DeamonSleepTime" placeholder="3" />
 					<span class="input-group-addon roundedRight">{{secondes}}</span>
 				</div>
+			</div>
+		</div>
+		<div class="form-group">
+			<label class="col-lg-3 control-label">{{Désactiver les événements en direct}}</label>
+			<div class="col-lg-5">
+				<input type="checkbox" class="configKey" data-l1key="dontGetEvent" />
 			</div>
 		</div>
 	</fieldset>

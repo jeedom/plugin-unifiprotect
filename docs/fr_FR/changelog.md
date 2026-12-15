@@ -6,6 +6,13 @@
 >
 >Pour rappel s'il n'y a pas d'information sur la mise à jour, c'est que celle-ci concerne uniquement de la mise à jour de documentation, de traduction ou de texte
 
+# 15/12/2026
+
+- La connexion à UniFi Protect utilise désormais une clé API. Renseignez-la avant de relancer la recherche des équipements.
+- Les mouvements, sonneries et détections sont reçus en direct. Après une coupure, la connexion reprend automatiquement sans rattrapage.
+- Les modèles, les illustrations disponibles et les identifiants des commandes compatibles sont conservés.
+- Vérifiez vos scénarios avant la première synchronisation. Les commandes de mode et d’état d’enregistrement, de score, de dernière communication et de télémétrie NVR ne sont plus disponibles.
+
 # 24/08/2026
 
 - Ajout de nouvelles cameras

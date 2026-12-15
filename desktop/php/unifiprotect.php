@@ -149,6 +149,18 @@ $eqLogics = eqLogic::byType($plugin->getId());
 								<form class="form-horizontal">
 									<fieldset>
 										<div class="form-group">
+											<label class="col-sm-4 control-label">{{Modèle}}</label>
+											<div class="col-sm-8">
+												<span class="eqLogicAttr label label-default" data-l1key="configuration" data-l2key="model"></span>
+											</div>
+										</div>
+										<div class="form-group">
+											<label class="col-sm-4 control-label">MAC</label>
+											<div class="col-sm-8">
+												<span class="eqLogicAttr label label-default" data-l1key="configuration" data-l2key="mac"></span>
+											</div>
+										</div>
+										<div class="form-group">
 											<label class="col-sm-4 control-label">{{Device ID}}</label>
 											<div class="col-sm-8">
 												<span class="eqLogicAttr label label-default" data-l1key="configuration" data-l2key="device_id"></span>
@@ -158,6 +170,12 @@ $eqLogics = eqLogic::byType($plugin->getId());
 											<label class="col-sm-4 control-label">{{Model Key}}</label>
 											<div class="col-sm-8">
 												<span class="eqLogicAttr label label-default" data-l1key="configuration" data-l2key="model_key"></span>
+											</div>
+										</div>
+										<div class="form-group" id="div_protectVersion">
+											<label class="col-sm-4 control-label">UniFi Protect</label>
+											<div class="col-sm-8">
+												<span class="eqLogicAttr label label-default" data-l1key="configuration" data-l2key="hardware"></span>
 											</div>
 										</div>
 									</fieldset>

@@ -6,6 +6,13 @@
 >
 >As a reminder, if there is no information about the update, it means that the update only involves documentation, translations, or text changes.
 
+# 2026-12-15
+
+- UniFi Protect now uses an API key. Enter it before running device discovery.
+- Motion, doorbell and detection events arrive live. The plugin reconnects automatically without replaying missed events.
+- Existing models, available device images and compatible command IDs are preserved.
+- Check your scenarios before the first sync. Recording mode and state, event score, last seen time and NVR telemetry are no longer available.
+
 # 24/08/2026
 
 - Adding new cameras

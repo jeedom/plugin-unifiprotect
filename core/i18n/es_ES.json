@@ -4,6 +4,7 @@
         "Aucune méthode correspondante à : ": "Ningún método correspondiente a:"
     },
     "plugins\/unifiprotect\/core\/class\/unifiprotect.class.php": {
+        "Commande indisponible avec l’API officielle UniFi Protect": "Este comando no está disponible en la API oficial de UniFi Protect",
         "L’adresse du contrôleur UniFi Protect doit être configurée": "Debe configurar la dirección del controlador UniFi Protect",
         "La clé API UniFi Protect doit être configurée": "Debe configurar la clave API de UniFi Protect",
         "Impossible de se connecter à l’API officielle UniFi Protect": "No se puede conectar con la API oficial de UniFi Protect",
@@ -30,6 +31,7 @@
         "Valeur retour d\\'état": "Valor de retorno de estado"
     },
     "plugins\/unifiprotect\/desktop\/php\/unifiprotect.php": {
+        "Modèle": "Modelo",
         "Model Key": "Clave de modelo",
         "401 - Accès non autorisé": "401 - Acceso no autorizado",
         "Action": "Acción",
@@ -72,13 +74,13 @@
         "IP ou nom d’hôte du contrôleur": "IP o nombre de host del controlador",
         "Clé API UniFi Protect": "Clave API de UniFi Protect",
         "Saisir la clé API": "Introduzca la clave API",
-        "Créez une clé depuis UniFi Site Manager, dans Paramètres → Clés API.": "Cree una clave en UniFi Site Manager, en Configuración → Claves API.",
+        "Créez une clé API dans la rubrique Intégrations de votre console UniFi Protect.": "Cree una clave API en Integraciones en su consola UniFi Protect.",
         "Controleur Unifi protect": "Controlador de protección Unifi",
         "Découverte": "Descubrimiento",
         "Fréquence de rafraîchissement": "Frecuencia de actualización",
         "IP du controleur": "IP del controlador",
         "Mot de passe Unifi protect": "Unifi proteger contraseña",
-        "Ne pas récuperer les évenements": "No recopile eventos",
+        "Désactiver les événements en direct": "Desactivar eventos en directo",
         "Paramètres": "Configuraciones",
         "Rechercher les équipements Unifi protect": "Encuentra equipos de protección Unifi",
         "Saisir le mot de passe": "Introduce la contraseña",

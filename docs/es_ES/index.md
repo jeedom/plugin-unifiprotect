@@ -1,24 +1,24 @@
-# Complemento UniFi Protect
+# UniFi Protect para Jeedom
 
-## Descripción
+Jeedom utiliza la [API oficial de UniFi Protect](https://developer.ui.com/protect) para descubrir el NVR, las cámaras y los timbres. Consulta los estados por HTTPS y recibe los eventos en directo por WebSocket.
 
-Este complemento conecta Jeedom a UniFi Protect mediante la API de integración oficial y una clave API. Detecta el controlador, las cámaras y los timbres, informa de su conexión y proporciona instantáneas de las cámaras.
+## Actualización
+
+La actualización elimina el usuario y la contraseña guardados. Prepare una clave API y revise los escenarios antes de buscar los dispositivos. La sincronización reutiliza los equipos y conserva los identificadores de los comandos compatibles.
+
+La API de Protect 7.4.119 no proporciona el estado ni el modo de grabación de las cámaras, la puntuación del evento, la última comunicación ni la telemetría del NVR. Los comandos correspondientes se eliminan al sincronizar. Tampoco se pueden modificar las notificaciones por usuario.
 
 ## Configuración
 
-1. Inicie sesión en [UniFi Site Manager](https://unifi.ui.com/).
-2. Abra **Configuración → Claves API**, cree una clave y cópiela. Solo se muestra una vez.
-3. Configure la dirección local del controlador, el puerto HTTPS (normalmente `443`), la clave API y la frecuencia de actualización.
-4. Guarde y seleccione **Buscar equipos UniFi Protect**.
-
-La clave API sustituye completamente al usuario y la contraseña anteriores. Si está instalado el complemento Cámara, las cámaras Protect se crean automáticamente en él.
+1. Abra **Protect → Integraciones** o **Configuración → Control Plane → Integraciones** en la consola UniFi. Cree una clave API con acceso a Protect y cópiela.
+2. Introduzca la dirección local de la consola, el puerto HTTPS (443 por defecto) y la clave API en Jeedom.
+3. Guarde la configuración, seleccione **Buscar equipos UniFi Protect** y reinicie el demonio.
+4. Ajuste el intervalo de actualización de los estados si es necesario (3 segundos por defecto). La opción **Desactivar eventos en directo** conserva el ajuste anterior.
 
 ## Información disponible
 
-- Controlador: estado de la API, identificador y `modelKey`;
-- Cámara: conexión, estado oficial e instantánea JPEG;
-- Timbre: conexión y estado oficial.
+- Estado de conexión, modelo y dirección MAC si están disponibles, y versión de Protect en el NVR.
+- Si está instalado el complemento Cámara, se crean automáticamente las cámaras con instantáneas JPEG.
+- Último evento, fecha, último movimiento y última llamada al timbre. Para las detecciones inteligentes de zona se utiliza el primer tipo detectado, por ejemplo `person` o `vehicle`.
 
-## Limitaciones
-
-La API oficial no proporciona actualmente telemetría detallada del NVR, estado de grabación, control del modo de grabación ni historial REST de eventos. Los comandos antiguos correspondientes se eliminan durante la actualización.
+El demonio se vuelve a conectar automáticamente al WebSocket local. Los eventos ocurridos durante el corte no se recuperan. La actualización manual solo consulta los estados.

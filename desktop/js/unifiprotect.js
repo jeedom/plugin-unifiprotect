@@ -25,6 +25,10 @@ $("#table_cmd").sortable({
   forcePlaceholderSize: true
 });
 
+function printEqLogic(_eqLogic) {
+  $('#div_protectVersion').toggle(_eqLogic.configuration.type === 'nvr');
+}
+
 /* Fonction permettant l'affichage des commandes dans l'équipement */
 function addCmdToTable(_cmd) {
   if (!isset(_cmd)) {

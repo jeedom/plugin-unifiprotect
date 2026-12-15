@@ -1,11 +1,5 @@
 # UniFi Protect for Jeedom
 
-Jeedom plugin using the official local UniFi Protect Integration API with `X-API-Key` authentication.
+Jeedom connects directly to the UniFi console using the official Protect Integration API and an API key. It discovers the NVR, cameras and chimes, refreshes connection states and retrieves JPEG snapshots. The daemon subscribes to live camera events over WebSocket. Events missed while disconnected are not replayed.
 
-Supported features are controller, camera and chime discovery, connection-state polling, and camera snapshots. Features not exposed by the official API are documented in `docs/en_US/index.md`.
-
-Run the standalone client tests with:
-
-```shell
-sh tests/run_tests.sh
-```
+See the [setup and migration guide](docs/en_US/index.md) or the [documentation en français](docs/fr_FR/index.md) for the features affected by the migration.

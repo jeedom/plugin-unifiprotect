@@ -6,6 +6,13 @@
 >
 >Zur Erinnerung: Wenn keine Informationen zum Update vorhanden sind, bedeutet dies, dass es sich ausschließlich um eine Aktualisierung der Dokumentation, der Übersetzung oder des Textes handelt.
 
+# 15.12.2026
+
+- UniFi Protect verwendet jetzt einen API-Schlüssel. Geben Sie ihn vor der Gerätesuche ein.
+- Bewegungen, Türklingeln und Erkennungen werden live übertragen. Nach einer Unterbrechung wird die Verbindung automatisch wiederhergestellt. Verpasste Ereignisse werden nicht nachgeladen.
+- Modelle, verfügbare Gerätebilder und IDs kompatibler Befehle bleiben erhalten.
+- Prüfen Sie Ihre Szenarien vor der ersten Synchronisierung. Aufnahmemodus, Aufnahmestatus, Ereignisbewertung, letzter Kontakt und NVR-Telemetrie sind nicht mehr verfügbar.
+
 # 24/08/2026
 
 - Hinzufügen neuer Kameras

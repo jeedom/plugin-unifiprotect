@@ -19,6 +19,42 @@
       "isVisible": "1"
     },
     {
+      "name": "Dernier mouvement",
+      "type": "info",
+      "subType": "string",
+      "logicalId": "lastMotion",
+      "isVisible": "1"
+    },
+    {
+      "name": "Dernière sonnerie",
+      "type": "info",
+      "subType": "string",
+      "logicalId": "lastRing",
+      "isVisible": "0"
+    },
+    {
+      "name": "Événement",
+      "type": "info",
+      "subType": "string",
+      "logicalId": "event::last",
+      "isVisible": "1",
+      "configuration": {
+        "repeatEventManagement": "always",
+        "returnStateValue": "Aucun",
+        "returnStateTime": 1
+      }
+    },
+    {
+      "name": "Date événement",
+      "type": "info",
+      "subType": "string",
+      "logicalId": "event::lastDate",
+      "isVisible": "1",
+      "configuration": {
+        "repeatEventManagement": "always"
+      }
+    },
+    {
       "name": "Rafraichir",
       "type": "action",
       "subType": "other",
