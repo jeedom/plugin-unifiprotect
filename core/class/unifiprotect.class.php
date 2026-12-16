@@ -279,10 +279,13 @@ class unifiprotect extends eqLogic {
 		}
 		$server_info = $controller->get_server_info();
 		if (!is_array($server_info) || !isset($server_info['nvr'])) {
+			$http_code = $controller->get_last_http_code();
+			// repart d'une session neuve au prochain pull
+			self::killController();
 			foreach ($eqLogics as $eqLogic) {
 				$eqLogic->checkAndUpdateCmd('state', 0);
 			}
-			throw new Exception(__('Erreur sur la récupération des informations de Unifi Protect', __FILE__) . ' => ' . json_encode($server_info));
+			throw new Exception(__('Erreur sur la récupération des informations de Unifi Protect', __FILE__) . ' (HTTP ' . $http_code . ') => ' . json_encode($server_info));
 		}
 		log::add('unifiprotect', 'debug', "Pull data : " . json_encode($server_info));
 		foreach ($eqLogics as $eqLogic) {
