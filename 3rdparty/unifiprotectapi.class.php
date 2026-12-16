@@ -33,6 +33,7 @@ class unifiprotectapi {
     protected $cookies              = '';
     protected $last_results_raw     = null;
     protected $last_error_message   = null;
+    protected $last_http_code       = null;
     protected $curl_ssl_verify_peer = false;
     protected $curl_ssl_verify_host = false;
     protected $curl_http_version    = CURL_HTTP_VERSION_1_1;
@@ -403,6 +404,15 @@ class unifiprotectapi {
      *
      * @return object|bool the error message of the last method called in PHP stdClass Object format, returns false if unavailable
      */
+    /**
+     * Get the HTTP response code of the last cURL request
+     *
+     * @return int|null the HTTP response code, null if no request was executed yet
+     */
+    public function get_last_http_code() {
+        return $this->last_http_code;
+    }
+
     public function get_last_error_message() {
         if (!is_null($this->last_error_message)) {
             return $this->last_error_message;
@@ -929,6 +939,7 @@ class unifiprotectapi {
          * get the HTTP response code
          */
         $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $this->last_http_code = $http_code;
 
         /**
          * an HTTP response code 401 (Unauthorized) indicates the Cookie/Token has expired in which case
@@ -975,6 +986,12 @@ class unifiprotectapi {
 
             return false;
         }
+
+        /**
+         * the request was not rejected for authentication: allow a new re-login on the next 401
+         * (otherwise the session would only be renewed once for the whole life of the object)
+         */
+        $this->exec_retries = 0;
 
         if ($this->debug) {
             print PHP_EOL . '<pre>';
