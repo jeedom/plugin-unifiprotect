@@ -1,54 +1,32 @@
-# Unifi Protect Plugin
+# UniFi Protect for Jeedom
 
-## Description
+Jeedom connects directly to the UniFi console through the [official Protect Integration API](https://developer.ui.com/protect). The plugin discovers the NVR, cameras and chimes. It refreshes device states over HTTPS and receives live camera events via WebSocket.
 
-Plugin for connecting Jeedom to Unifi Protect
+## Upgrading
 
->**IMPORTANT**
->
->There is no official API for Unifi Protect, so the plugin may stop working overnight following an Unifi Protect update. Under no circumstances will Jeedom be held liable and/or have any obligation to fix this issue.
+The upgrade removes the saved username and password. Prepare an API key and review scenarios before running device discovery. Existing devices are only migrated by a discovery you start yourself: the automatic daily sync creates new devices but leaves those from the previous version unchanged. Discovery reuses existing devices and preserves compatible command IDs. The following commands are removed from the profiles because the official Protect 7.4.119 API does not expose them.
 
-## Compatibility
+- **Cameras** — recording state, reading and changing the recording mode, event score and last seen time.
+- **Chimes** — last seen time.
+- **NVR** — uptime, last seen time, SSH state, error code, CPU, memory and storage metrics.
 
-You can find [here](https://compatibility.jeedom.com/index.php?v=d&p=home&plugin=unifiprotect) List of modules compatible with the plugin
+Per-user notification settings are also unavailable.
 
-## Plugin Configuration
+## Setup
 
-After installing the plugin, simply activate it. There are a few settings you'll need to enter in the plugin's configuration:
+1. Open **Protect → Integrations** or **Settings → Control Plane → Integrations** on your UniFi console, depending on the version. Create and copy an API key with access to Protect.
+2. In Jeedom, enter the console’s local IP address or hostname, HTTPS port (443 by default) and API key.
+3. Save, click **Find UniFi Protect equipment** and restart the plugin daemon. Later changes to the address or the API key are picked up by the daemon without a restart.
+4. Adjust the device refresh interval if needed (default 3 seconds). Live events use a separate connection.
 
-- **Unifi Protect Controller**: You need to enter the path to your Unifi controller (usually just the IP address)
-- **Unifi Protect User**: Enter a local username here (the user can be "Limited Admin" with "View only" permissions on Unifi Protect)
-- **Unifi Protect password**: Enter the user's password here
-- **Refresh rate**: Frequency of requests for information sent to the controller (the lower the rate, the more resources it will consume; please be careful if you are using UDM-Pro)
-- **Do not retrieve events**: Do not retrieve events from the cameras (this uses fewer resources, but you will not receive notifications for motion, person, or vehicle detection, etc.)
-- **Search for Unifi Protect devices**: Start synchronization with Unifi Protect
+## Available information
 
->**IMPORTANT**
->
->If you have the Camera plugin installed, the Unifi Protect plugin will automatically create the cameras in the Camera plugin
+- **NVR** — API availability and Protect version.
+- **Cameras and chimes** — connection state. The plugin displays device models and MAC addresses when supplied by Protect.
+- **Camera plugin** — if installed, cameras are created automatically with JPEG snapshots.
 
-## Feedback
+## Live events
 
-### Controller
+The daemon receives new camera events, event times, last motion and doorbell rings. For smart zone detections, the event command reports the first detected type, such as `person` or `vehicle`. The last ring command is visible by default on recognized doorbells.
 
-- Status
-- Uptime
-- Last seen
-- SSH Active (SSH connection to the controller is possible)
-- Error code
-- CPU Usage
-- CPU Temperature (if available)
-- Memory usage
-- Using tmpfs
-- Disk Usage
-
-### Camera
-
-- Connected
-- Status
-- Last seen
-- Recording (Is the camera currently recording?)
-- Latest Event
-- Latest event date
-- Latest event score (if the event is a smart event)
-- Recording mode: *Always*, *Never*, *Scheduled*, *Detections*, *Adaptive*, and the option to change the settings.
+The daemon reconnects to the local WebSocket automatically. Events missed while disconnected are not replayed. A manual refresh only updates device states.

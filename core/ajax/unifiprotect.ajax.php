@@ -27,8 +27,7 @@ try {
 	ajax::init();
 
 	if (init('action') == 'syncUnifiProtect') {
-		unifiprotect::sync();
-		ajax::success();
+		ajax::success(array('complete' => unifiprotect::sync(true)));
 	}
 
 	throw new Exception(__('Aucune méthode correspondante à : ', __FILE__) . init('action'));

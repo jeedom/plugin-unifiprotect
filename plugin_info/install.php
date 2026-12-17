@@ -25,7 +25,7 @@ function unifiprotect_install() {
         $cron->setClass('unifiprotect');
         $cron->setFunction('pull');
         $cron->setDeamon(1);
-        $cron->setDeamonSleepTime(config::byKey('DeamonSleepTime', 'unifiprotect', 3, true));
+        $cron->setDeamonSleepTime(1);
         $cron->setEnable(1);
         $cron->setSchedule('* * * * *');
         $cron->setTimeout(1440);
@@ -34,10 +34,23 @@ function unifiprotect_install() {
 }
 
 function unifiprotect_update() {
-    /** @var unifiprotect $eqLogic */
-    foreach (eqLogic::byType('unifiprotect') as $eqLogic) {
-        $eqLogic->importConfig();
+    // Existing hardware profiles are migrated only after a successful discovery.
+    $cron = cron::byClassAndFunction('unifiprotect', 'pull');
+    if (is_object($cron)) {
+        $cron->setDeamonSleepTime(1);
+        $cron->save();
     }
+    foreach (eqLogic::byType('unifiprotect') as $eqLogic) {
+        if ($eqLogic->getConfiguration('type') === 'camera' && !is_object($eqLogic->getCmd('info', 'event::last'))) {
+            $eqLogic->importConfig();
+        }
+    }
+
+    config::remove('controller_user', 'unifiprotect');
+    config::remove('controller_password', 'unifiprotect');
+    config::remove('site_id', 'unifiprotect');
+    // Live events come from the official subscription and can no longer be disabled.
+    config::remove('dontGetEvent', 'unifiprotect');
 }
 
 function unifiprotect_remove() {

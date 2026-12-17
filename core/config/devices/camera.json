@@ -1,5 +1,8 @@
 {
-  "name": "UVC G3 Micro",
+  "name": "Caméra UniFi Protect",
+  "category": {
+    "security": "1"
+  },
   "commands": [
     {
       "name": "Connectée",
@@ -16,20 +19,6 @@
       "isVisible": "1"
     },
     {
-      "name": "Vu Dernière Fois",
-      "type": "info",
-      "subType": "string",
-      "logicalId": "lastSeen",
-      "isVisible": "1"
-    },
-    {
-      "name": "Enregistre",
-      "type": "info",
-      "subType": "binary",
-      "logicalId": "isRecording",
-      "isVisible": "1"
-    },
-    {
       "name": "Dernier mouvement",
       "type": "info",
       "subType": "string",
@@ -37,14 +26,14 @@
       "isVisible": "1"
     },
     {
-      "name": "Rafraichir",
-      "type": "action",
-      "subType": "other",
-      "logicalId": "refresh",
-      "isVisible": "1"
+      "name": "Dernière sonnerie",
+      "type": "info",
+      "subType": "string",
+      "logicalId": "lastRing",
+      "isVisible": "0"
     },
     {
-      "name": "Evènement",
+      "name": "Événement",
       "type": "info",
       "subType": "string",
       "logicalId": "event::last",
@@ -56,7 +45,7 @@
       }
     },
     {
-      "name": "Date évènement",
+      "name": "Date événement",
       "type": "info",
       "subType": "string",
       "logicalId": "event::lastDate",
@@ -66,14 +55,11 @@
       }
     },
     {
-      "name": "Score évènement",
-      "type": "info",
-      "subType": "string",
-      "logicalId": "event::lastScore",
-      "isVisible": "1",
-      "configuration": {
-        "repeatEventManagement": "always"
-      }
+      "name": "Rafraichir",
+      "type": "action",
+      "subType": "other",
+      "logicalId": "refresh",
+      "isVisible": "1"
     }
   ]
 }

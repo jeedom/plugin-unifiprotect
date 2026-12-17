@@ -1,54 +1,24 @@
-# Complemento Unifi Protect
+# UniFi Protect para Jeedom
 
-## Descripción
+Jeedom utiliza la [API oficial de UniFi Protect](https://developer.ui.com/protect) para descubrir el NVR, las cámaras y los timbres. Consulta los estados por HTTPS y recibe los eventos en directo por WebSocket.
 
-Complemento que permite conectar Jeedom a Unifi Protect
+## Actualización
 
->**IMPORTANTE**
->
->No existe ninguna API oficial para Unifi Protect, por lo que el complemento podría dejar de funcionar de la noche a la mañana tras una actualización de Unifi Protect. En ningún caso Jeedom podrá ser considerado responsable ni tendrá la obligación de corregirlo.
+La actualización elimina el usuario y la contraseña guardados. Prepare una clave API y revise los escenarios antes de buscar los dispositivos. Los equipos existentes solo se migran con una búsqueda lanzada manualmente: la sincronización automática diaria crea los nuevos equipos, pero no modifica los de la versión anterior. La sincronización reutiliza los equipos y conserva los identificadores de los comandos compatibles.
 
-## Compatibilidad
+La API de Protect 7.4.119 no proporciona el estado ni el modo de grabación de las cámaras, la puntuación del evento, la última comunicación ni la telemetría del NVR. Los comandos correspondientes se eliminan al sincronizar. Tampoco se pueden modificar las notificaciones por usuario.
 
-Puedes encontrar [aquí](https://compatibility.jeedom.com/index.php?v=d&p=home&plugin=unifiprotect) la lista de módulos compatibles con el complemento
+## Configuración
 
-## Configuración del complemento
+1. Abra **Protect → Integraciones** o **Configuración → Control Plane → Integraciones** en la consola UniFi. Cree una clave API con acceso a Protect y cópiela.
+2. Introduzca la dirección local de la consola, el puerto HTTPS (443 por defecto) y la clave API en Jeedom.
+3. Guarde la configuración, seleccione **Buscar equipos UniFi Protect** y reinicie el demonio.
+4. Ajuste el intervalo de actualización de los estados si es necesario (3 segundos por defecto). Los eventos en directo usan una conexión independiente y están siempre activos.
 
-Una vez instalado el complemento, solo tienes que activarlo. Hay que introducir algunos parámetros en la configuración del complemento:
+## Información disponible
 
-- **Controlador Unifi Protect**: Hay que indicar la ruta de acceso a tu controlador Unifi (en la mayoría de los casos, basta con la dirección IP).
-- **Usuario de Unifi Protect**: Indica aquí un nombre de usuario local (el usuario puede ser «Limited Admin» con «View only» en Unifi Protect)
-- **Contraseña de Unifi Protect**: Introduce aquí la contraseña del usuario
-- **Frecuencia de actualización**: Frecuencia de las solicitudes de información al controlador (cuanto más baja sea, más recursos consumirá este; tenedlo en cuenta si utilizáis UDM-Pro)
-- **No recuperar eventos**: No recuperar los eventos de las cámaras (esto permite consumir menos recursos, pero se pierde la notificación de detecciones de movimiento, personas, coches, etc.)
-- **Buscar dispositivos Unifi Protect**: Inicia la sincronización con Unifi Protect
+- Estado de conexión, modelo y dirección MAC si están disponibles, y versión de Protect en el NVR.
+- Si está instalado el complemento Cámara, se crean automáticamente las cámaras con instantáneas JPEG.
+- Último evento, fecha, último movimiento y última llamada al timbre. Para las detecciones inteligentes de zona se utiliza el primer tipo detectado, por ejemplo `person` o `vehicle`.
 
->**IMPORTANTE**
->
->Si tienes instalado el complemento «Cámara», el complemento «Unifi Protect» creará automáticamente las cámaras en el complemento «Cámara».
-
-## Transmisión de información
-
-### Controlador
-
-- Estado
-- Tiempo de actividad
-- Visto por última vez
-- SSH activo (se puede establecer una conexión SSH con el controlador)
-- Código de error
-- Uso de la CPU
-- Temperatura de la CPU (si es posible)
-- Uso de la memoria
-- Uso de tmpfs
-- Uso del disco
-
-### Cámara
-
-- Conectada
-- Estado
-- Visto por última vez
-- Grabación (¿está grabando la cámara?)
-- Último evento
-- Última fecha del evento
-- Última puntuación del evento (si el evento es un «smart event»)
-- Modos de grabación: *Siempre*, *Nunca*, *Programado*, *Detecciones*, *Adaptativo* y posibilidad de modificar la configuración.
+El demonio se vuelve a conectar automáticamente al WebSocket local. Los eventos ocurridos durante el corte no se recuperan. La actualización manual solo consulta los estados.
