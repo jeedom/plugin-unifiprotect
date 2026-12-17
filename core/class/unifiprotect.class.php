@@ -149,16 +149,24 @@ class unifiprotect extends eqLogic {
 		);
 	}
 
-	public static function login() {
-		$settings = self::connectionSettings();
+	/** @return unifiprotectapi|false A client that has not called the API yet */
+	private static function newClient($_settings) {
 		try {
-			$controller = new unifiprotectapi($settings['api_key'], $settings['url']);
-			if ($controller->login() !== true) {
-				log::add('unifiprotect', 'warning', $controller->get_last_error_message());
-				return false;
-			}
+			return new unifiprotectapi($_settings['api_key'], $_settings['url']);
 		} catch (Exception $e) {
 			log::add('unifiprotect', 'error', $e->getMessage());
+			return false;
+		}
+	}
+
+	public static function login() {
+		$settings = self::connectionSettings();
+		$controller = self::newClient($settings);
+		if ($controller === false) {
+			return false;
+		}
+		if ($controller->login() !== true) {
+			log::add('unifiprotect', 'warning', $controller->get_last_error_message());
 			return false;
 		}
 		self::$_unifiprotectController = $controller;
@@ -245,12 +253,18 @@ class unifiprotect extends eqLogic {
 			}
 		}
 
-		foreach (self::byType('unifiprotect') as $eqLogic) {
+		$eqLogics = self::byType('unifiprotect');
+		foreach ($eqLogics as $eqLogic) {
 			if ($eqLogic->getConfiguration('device_id') == $device['id']) {
 				return $eqLogic;
 			}
-			if ($kind === 'nvr' && $eqLogic->getConfiguration('isNVR', false)) {
-				return $eqLogic;
+		}
+		// Only then reuse an NVR whose id is unknown, e.g. created by an older version.
+		if ($kind === 'nvr') {
+			foreach ($eqLogics as $eqLogic) {
+				if ($eqLogic->getConfiguration('isNVR', false)) {
+					return $eqLogic;
+				}
 			}
 		}
 		return null;
@@ -410,7 +424,8 @@ class unifiprotect extends eqLogic {
 	}
 
 	public static function get_snapshot(\eqLogic $_eqLogic) {
-		$controller = self::getController();
+		// Outside the daemon, skip /meta/info: the snapshot request checks the API key itself.
+		$controller = self::$_unifiprotectController !== null ? self::getController() : self::newClient(self::connectionSettings());
 		if (!is_object($controller)) {
 			return null;
 		}
