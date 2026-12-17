@@ -32,7 +32,7 @@
     },
     "plugins\/unifiprotect\/desktop\/php\/unifiprotect.php": {
         "Modèle": "Modelo",
-        "Model Key": "Clave de modelo",
+        "Type d’appareil": "Tipo de dispositivo",
         "401 - Accès non autorisé": "401 - Acceso no autorizado",
         "Action": "Acción",
         "Activer": "Activar",
@@ -44,7 +44,7 @@
         "Commandes": "Pedidos",
         "Configuration": "Configuración",
         "Configuration avancée": "Configuración avanzada",
-        "Device ID": "ID del dispositivo",
+        "Identifiant": "Identificador",
         "Dupliquer": "Duplicar",
         "Equipement": "Equipo",
         "Etat": "Estado",

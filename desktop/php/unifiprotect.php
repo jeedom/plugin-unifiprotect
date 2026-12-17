@@ -161,13 +161,13 @@ $eqLogics = eqLogic::byType($plugin->getId());
 											</div>
 										</div>
 										<div class="form-group">
-											<label class="col-sm-4 control-label">{{Device ID}}</label>
+											<label class="col-sm-4 control-label">{{Identifiant}}</label>
 											<div class="col-sm-8">
 												<span class="eqLogicAttr label label-default" data-l1key="configuration" data-l2key="device_id"></span>
 											</div>
 										</div>
 										<div class="form-group">
-											<label class="col-sm-4 control-label">{{Model Key}}</label>
+											<label class="col-sm-4 control-label">{{Type d’appareil}}</label>
 											<div class="col-sm-8">
 												<span class="eqLogicAttr label label-default" data-l1key="configuration" data-l2key="model_key"></span>
 											</div>
@@ -180,7 +180,7 @@ $eqLogics = eqLogic::byType($plugin->getId());
 										</div>
 									</fieldset>
 								</form>
-								<center><img src="<?php echo $plugin->getPathImgIcon(); ?>" style="height : 250px;margin-top : 60px" /></center>
+								<center><img src="<?php echo $plugin->getPathImgIcon(); ?>" data-default="<?php echo $plugin->getPathImgIcon(); ?>" id="img_unifiProtectModel" style="height : 250px;margin-top : 60px" /></center>
 							</div>
 						</div>
 					</fieldset>

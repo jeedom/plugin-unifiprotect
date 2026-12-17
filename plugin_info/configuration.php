@@ -108,9 +108,4 @@ if (!isConnect()) {
 			location.reload();
 		}
 	})
-	$('#bt_cronGenerator').on('click', function() {
-		jeedom.getCronSelectModal({}, function(result) {
-			$('.configKey[data-l1key=unifi_cron]').value(result.value);
-		});
-	});
 </script>

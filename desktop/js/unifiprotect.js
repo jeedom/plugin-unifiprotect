@@ -27,6 +27,13 @@ $("#table_cmd").sortable({
 
 function printEqLogic(_eqLogic) {
   $('#div_protectVersion').toggle(_eqLogic.configuration.type === 'nvr');
+  /* Image du modèle, comme dans la liste des équipements, sinon l'icône du plugin */
+  var img = $('#img_unifiProtectModel');
+  var model = _eqLogic.configuration.model || _eqLogic.configuration.type || '';
+  img.off('error').on('error', function() {
+    $(this).off('error').attr('src', img.data('default'));
+  });
+  img.attr('src', model !== '' ? 'plugins/unifiprotect/core/config/devices/' + encodeURIComponent(model) + '.png' : img.data('default'));
 }
 
 /* Fonction permettant l'affichage des commandes dans l'équipement */
