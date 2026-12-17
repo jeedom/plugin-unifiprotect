@@ -25,6 +25,10 @@ class unifiprotect extends eqLogic {
 	private static $_unifiprotectController = null;
 	/** Connection settings used by the cached controller */
 	private static $_unifiprotectSettings = null;
+	/** Smart zone detections waiting for their detected type: event id => time first seen */
+	private static $_pendingSmartEvents = array();
+	/** Events already published by this daemon: event id => time published */
+	private static $_publishedEvents = array();
 	public static $_encryptConfigKey = array('controller_ip', 'controller_api_key');
 
 	public static function cronDaily() {
@@ -280,12 +284,15 @@ class unifiprotect extends eqLogic {
 				$nextRefresh = time() + 15;
 			}
 		}
-		if (!is_object(self::$_unifiprotectController) || config::byKey('dontGetEvent', 'unifiprotect', false)) {
+		if (!is_object(self::$_unifiprotectController)) {
 			return;
 		}
+		self::forgetOldEvents(self::$_pendingSmartEvents);
+		self::forgetOldEvents(self::$_publishedEvents);
 		try {
 			$cameras = null;
-			foreach (self::$_unifiprotectController->get_events() as $event) {
+			foreach (self::$_unifiprotectController->get_events() as $message) {
+				$event = $message['item'];
 				if ($cameras === null) {
 					$cameras = array();
 					foreach (self::byType('unifiprotect', true) as $eqLogic) {
@@ -297,7 +304,7 @@ class unifiprotect extends eqLogic {
 				if (isset($event['device']) && is_string($event['device']) && isset($cameras[$event['device']])) {
 					// A failing command update must not stop the daemon nor drop the subscription.
 					try {
-						$cameras[$event['device']]->updateEvent($event);
+						$cameras[$event['device']]->updateEvent($message['type'], $event);
 					} catch (Throwable $e) {
 						log::add('unifiprotect', 'error', 'Event update failed for ' . $cameras[$event['device']]->getHumanName() . ': ' . $e->getMessage());
 					}
@@ -308,28 +315,61 @@ class unifiprotect extends eqLogic {
 		}
 	}
 
-	private function updateEvent($event) {
-		if (!isset($event['id'], $event['start'], $event['type']) || !is_string($event['id']) || $event['id'] === ''
-			|| !is_numeric($event['start']) || $event['start'] <= 0 || !is_string($event['type']) || $event['type'] === '') {
+	/** Keep the event ids of the last 30 minutes only */
+	private static function forgetOldEvents(array &$_events) {
+		foreach ($_events as $id => $seen) {
+			if (time() - $seen > 1800) {
+				unset($_events[$id]);
+			}
+		}
+	}
+
+	/**
+	 * Publish each event once. Updates are only used to complete a smart zone detection
+	 * received without its detected type, so the end of an event never triggers scenarios again.
+	 *
+	 * @param string $_action add or update
+	 * @param array $_event
+	 */
+	private function updateEvent($_action, $_event) {
+		if (!isset($_event['id'], $_event['start'], $_event['type']) || !is_string($_event['id']) || $_event['id'] === ''
+			|| !is_numeric($_event['start']) || $_event['start'] <= 0 || !is_string($_event['type']) || $_event['type'] === '') {
 			return;
 		}
-		if ($this->getCache('event::lastId') === $event['id'] || $this->getCache('event::lastStart', 0) > $event['start']) {
+		$id = $_event['id'];
+		$pending = isset(self::$_pendingSmartEvents[$id]);
+		if ($_action !== 'add' && !$pending) {
 			return;
 		}
-		$date = date('Y-m-d H:i:s', (int) ($event['start'] / 1000));
-		$type = $event['type'];
+		$type = $_event['type'];
+		if ($type === 'smartDetectZone') {
+			$smartTypes = $_event['smartDetectTypes'] ?? null;
+			if (is_array($smartTypes) && isset($smartTypes[0]) && is_string($smartTypes[0]) && $smartTypes[0] !== '') {
+				$type = $smartTypes[0];
+			} elseif (empty($_event['end'])) {
+				// Protect may send the detected type only in a later update of the same event.
+				self::$_pendingSmartEvents[$id] = time();
+				return;
+			}
+			// Otherwise the event ended without a type: publish smartDetectZone rather than nothing.
+		}
+		unset(self::$_pendingSmartEvents[$id]);
+		// A completed detection may have started before an event already published.
+		if (!$pending && (isset(self::$_publishedEvents[$id]) || $this->getCache('event::lastId') === $id
+			|| $this->getCache('event::lastStart', 0) > $_event['start'])) {
+			return;
+		}
+		$date = date('Y-m-d H:i:s', (int) ($_event['start'] / 1000));
 		if ($type === 'motion') {
 			$this->checkAndUpdateCmd('lastMotion', $date);
 		} elseif ($type === 'ring') {
 			$this->checkAndUpdateCmd('lastRing', $date);
-		} elseif ($type === 'smartDetectZone' && is_array($event['smartDetectTypes'] ?? null)
-			&& !empty($event['smartDetectTypes'][0]) && is_string($event['smartDetectTypes'][0])) {
-			$type = $event['smartDetectTypes'][0];
 		}
 		$this->checkAndUpdateCmd('event::lastDate', $date);
 		$this->checkAndUpdateCmd('event::last', $type);
-		$this->setCache('event::lastId', $event['id']);
-		$this->setCache('event::lastStart', $event['start']);
+		self::$_publishedEvents[$id] = time();
+		$this->setCache('event::lastId', $id);
+		$this->setCache('event::lastStart', max((float) $this->getCache('event::lastStart', 0), (float) $_event['start']));
 	}
 
 	public static function refreshDevices() {

@@ -71,12 +71,6 @@ if (!isConnect()) {
 				</div>
 			</div>
 		</div>
-		<div class="form-group">
-			<label class="col-lg-3 control-label">{{Désactiver les événements en direct}}</label>
-			<div class="col-lg-5">
-				<input type="checkbox" class="configKey" data-l1key="dontGetEvent" />
-			</div>
-		</div>
 	</fieldset>
 </form>
 

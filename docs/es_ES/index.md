@@ -13,7 +13,7 @@ La API de Protect 7.4.119 no proporciona el estado ni el modo de grabación de l
 1. Abra **Protect → Integraciones** o **Configuración → Control Plane → Integraciones** en la consola UniFi. Cree una clave API con acceso a Protect y cópiela.
 2. Introduzca la dirección local de la consola, el puerto HTTPS (443 por defecto) y la clave API en Jeedom.
 3. Guarde la configuración, seleccione **Buscar equipos UniFi Protect** y reinicie el demonio.
-4. Ajuste el intervalo de actualización de los estados si es necesario (3 segundos por defecto). La opción **Desactivar eventos en directo** conserva el ajuste anterior.
+4. Ajuste el intervalo de actualización de los estados si es necesario (3 segundos por defecto). Los eventos en directo usan una conexión independiente y están siempre activos.
 
 ## Información disponible
 

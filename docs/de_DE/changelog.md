@@ -10,6 +10,8 @@
 
 - UniFi Protect verwendet jetzt einen API-Schlüssel. Geben Sie ihn vor der Gerätesuche ein.
 - Bewegungen, Türklingeln und Erkennungen werden live übertragen. Nach einer Unterbrechung wird die Verbindung automatisch wiederhergestellt. Verpasste Ereignisse werden nicht nachgeladen.
+- Die Option „Live-Ereignisse deaktivieren“ entfällt: Ereignisse laufen über das offizielle Protect-Abonnement und sind immer aktiv.
+- Intelligente Zonenerkennungen melden den erkannten Typ (`person`, `vehicle`…), auch wenn Protect ihn erst nach Beginn des Ereignisses sendet.
 - Modelle, verfügbare Gerätebilder und IDs kompatibler Befehle bleiben erhalten.
 - Bestehende Geräte werden nur migriert, wenn Sie die Gerätesuche selbst starten, nie durch die automatische tägliche Synchronisierung. Prüfen Sie Ihre Szenarien, bevor Sie sie starten. Aufnahmemodus, Aufnahmestatus, Ereignisbewertung, letzter Kontakt und NVR-Telemetrie sind nicht mehr verfügbar.
 

@@ -13,7 +13,7 @@ Die API von Protect 7.4.119 liefert keinen Aufnahmestatus, keinen Aufnahmemodus,
 1. Öffnen Sie auf der UniFi-Konsole **Protect → Integrationen** oder **Einstellungen → Control Plane → Integrationen**. Erstellen und kopieren Sie einen API-Schlüssel mit Zugriff auf Protect.
 2. Tragen Sie in Jeedom die lokale Adresse der Konsole, den HTTPS-Port (Standard 443) und den API-Schlüssel ein.
 3. Speichern Sie die Einstellungen, wählen Sie **UniFi-Protect-Geräte suchen** und starten Sie den Daemon neu.
-4. Passen Sie bei Bedarf das Aktualisierungsintervall der Gerätezustände an (Standard 3 Sekunden). Die Option **Live-Ereignisse deaktivieren** behält die bisherige Einstellung bei.
+4. Passen Sie bei Bedarf das Aktualisierungsintervall der Gerätezustände an (Standard 3 Sekunden). Live-Ereignisse nutzen eine eigene Verbindung und sind immer aktiv.
 
 ## Verfügbare Informationen
 

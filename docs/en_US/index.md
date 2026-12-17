@@ -17,7 +17,7 @@ Per-user notification settings are also unavailable.
 1. Open **Protect → Integrations** or **Settings → Control Plane → Integrations** on your UniFi console, depending on the version. Create and copy an API key with access to Protect.
 2. In Jeedom, enter the console’s local IP address or hostname, HTTPS port (443 by default) and API key.
 3. Save, click **Find UniFi Protect equipment** and restart the plugin daemon. Later changes to the address or the API key are picked up by the daemon without a restart.
-4. Adjust the device refresh interval if needed (default 3 seconds). Live events use a separate connection. **Disable live events** retains the previous setting.
+4. Adjust the device refresh interval if needed (default 3 seconds). Live events use a separate connection.
 
 ## Available information
 

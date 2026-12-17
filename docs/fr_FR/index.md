@@ -19,7 +19,7 @@ Le réglage des notifications par utilisateur n’est plus disponible.
 1. Sur la console UniFi, ouvrez **Protect → Intégrations** ou **Paramètres → Control Plane → Intégrations** selon la version. Créez une clé API ayant accès à Protect et copiez-la.
 2. Dans la configuration du plugin, saisissez l’adresse IP locale ou le nom d’hôte de la console, le port HTTPS (443 par défaut) et la clé API.
 3. Enregistrez, cliquez sur **Rechercher les équipements UniFi Protect**, puis redémarrez le démon du plugin. Une modification ultérieure de l’adresse ou de la clé API est prise en compte par le démon sans redémarrage.
-4. Si nécessaire, ajustez la **fréquence de rafraîchissement** des états (3 secondes par défaut). Le flux d’événements est indépendant de cet intervalle. L’option **Désactiver les événements en direct** conserve le réglage de l’ancienne version.
+4. Si nécessaire, ajustez la **fréquence de rafraîchissement** des états (3 secondes par défaut). Le flux d’événements est indépendant de cet intervalle.
 
 ## Informations disponibles
 

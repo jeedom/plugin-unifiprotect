@@ -101,9 +101,10 @@ class unifiprotectEvents {
                 if ($final) {
                     $data = json_decode($this->message, true);
                     $this->message = null;
-                    // End-of-event updates must not trigger the same scenario again.
-                    if (($data['type'] ?? '') === 'add' && ($data['item']['modelKey'] ?? '') === 'event') {
-                        yield $data['item'];
+                    // Yield add and update messages: the caller decides which ones trigger scenarios.
+                    if (in_array($data['type'] ?? '', array('add', 'update'), true)
+                        && is_array($data['item'] ?? null) && ($data['item']['modelKey'] ?? '') === 'event') {
+                        yield $data;
                     }
                 }
             }

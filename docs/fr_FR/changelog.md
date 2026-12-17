@@ -10,6 +10,8 @@
 
 - La connexion à UniFi Protect utilise désormais une clé API. Renseignez-la avant de relancer la recherche des équipements.
 - Les mouvements, sonneries et détections sont reçus en direct. Après une coupure, la connexion reprend automatiquement sans rattrapage.
+- L’option « Désactiver les événements en direct » est supprimée : les événements passent par l’abonnement officiel de Protect et sont toujours actifs.
+- Une détection intelligente de zone indique le type détecté (`person`, `vehicle`…) même lorsque Protect ne le transmet qu’après le début de l’événement.
 - Les modèles, les illustrations disponibles et les identifiants des commandes compatibles sont conservés.
 - Les équipements existants ne sont migrés que lorsque vous lancez vous-même la recherche des équipements, jamais par la synchronisation automatique quotidienne. Vérifiez vos scénarios avant de la lancer. Les commandes de mode et d’état d’enregistrement, de score, de dernière communication et de télémétrie NVR ne sont plus disponibles.
 

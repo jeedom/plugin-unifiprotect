@@ -10,6 +10,8 @@
 
 - UniFi Protect now uses an API key. Enter it before running device discovery.
 - Motion, doorbell and detection events arrive live. The plugin reconnects automatically without replaying missed events.
+- The "Disable live events" option is removed: events use the official Protect subscription and are always on.
+- Smart zone detections report the detected type (`person`, `vehicle`…) even when Protect only sends it after the event has started.
 - Existing models, available device images and compatible command IDs are preserved.
 - Existing devices are only migrated when you run device discovery yourself, never by the automatic daily sync. Check your scenarios before running it. Recording mode and state, event score, last seen time and NVR telemetry are no longer available.
 

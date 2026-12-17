@@ -185,7 +185,11 @@ class unifiprotectapi {
         return $chimes;
     }
 
-    /** Keep one subscription per daemon. A failed stream must not stop REST polling. */
+    /**
+     * Keep one subscription per daemon. A failed stream must not stop REST polling.
+     *
+     * @return Generator Event messages: array('type' => 'add'|'update', 'item' => event)
+     */
     public function get_events() {
         if (time() < $this->retryEventsAt) {
             return;

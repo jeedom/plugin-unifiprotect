@@ -49,6 +49,8 @@ function unifiprotect_update() {
     config::remove('controller_user', 'unifiprotect');
     config::remove('controller_password', 'unifiprotect');
     config::remove('site_id', 'unifiprotect');
+    // Live events come from the official subscription and can no longer be disabled.
+    config::remove('dontGetEvent', 'unifiprotect');
 }
 
 function unifiprotect_remove() {
