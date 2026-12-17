@@ -196,7 +196,20 @@ class unifiprotect extends eqLogic {
 				}
 				$camera_jeedom->setConfiguration('ip', $camera['id']);
 				$camera_jeedom->setConfiguration('urlStream', 'unifiprotect::get_snapshot');
+				// Model image in the Camera plugin. Keep a device chosen by the user; fix the
+				// G4 Bullet value written by older versions, which matches no Camera profile.
+				$device = $camera_jeedom->getConfiguration('device');
+				if (isset($camera['type']) && is_string($camera['type']) && !in_array($camera['type'], array('', 'UNKNOWN'), true)
+					&& ($device === '' || $device === 'ubiquiti.g4_bullet')) {
+					$camera_jeedom->setConfiguration('device', 'ubiquiti.' . $camera['type']);
+				}
 				$camera_jeedom->save();
+				// A new device makes the Camera plugin import its profile, whose urlStream replaces
+				// the Protect snapshot. save(true) does not apply the profile again.
+				if ($camera_jeedom->getConfiguration('urlStream') !== 'unifiprotect::get_snapshot') {
+					$camera_jeedom->setConfiguration('urlStream', 'unifiprotect::get_snapshot');
+					$camera_jeedom->save(true);
+				}
 			}
 		}
 		foreach ($datas['chimes'] as $chime) {
