@@ -8,12 +8,12 @@
 
 # 17/12/2026
 
-- UniFi Protect utiliza ahora una clave API. Introdúzcala antes de buscar los dispositivos.
-- Los movimientos, las llamadas al timbre y las detecciones se reciben en directo. La conexión se restablece automáticamente sin recuperar los eventos perdidos.
-- Se elimina la opción «Desactivar eventos en directo»: los eventos usan la suscripción oficial de Protect y están siempre activos.
-- Las detecciones inteligentes de zona indican el tipo detectado (`person`, `vehicle`…) aunque Protect solo lo envíe después del inicio del evento.
-- Se conservan los modelos, las imágenes disponibles y los identificadores de los comandos compatibles.
-- Los dispositivos existentes solo se migran cuando usted mismo lanza la búsqueda de dispositivos, nunca con la sincronización automática diaria. Revise los escenarios antes de lanzarla. Ya no están disponibles el modo y estado de grabación, la puntuación del evento, la última comunicación ni la telemetría del NVR.
+- La conexión a UniFi Protect utiliza ahora una clave API. Introdúcela antes de volver a iniciar la búsqueda de dispositivos.
+- Los movimientos, las alarmas y las detecciones se reciben en tiempo real. Tras un corte, la conexión se restablece automáticamente sin pérdida de datos.
+- Se ha eliminado la opción «Desactivar eventos en directo»: los eventos se transmiten a través del canal oficial de Protect y siguen activos.
+- Una detección inteligente de zona indica el tipo detectado (`person`, `vehicle`…) incluso cuando Protect solo lo transmite una vez que el evento ha comenzado.
+- Se conservan los modelos, las ilustraciones disponibles y los identificadores de los mandos compatibles.
+- Los dispositivos existentes solo se migran cuando tú mismo inicias la búsqueda de dispositivos, nunca mediante la sincronización automática diaria. Comprueba tus escenarios antes de iniciarla. Los comandos de modo y estado de grabación, puntuación, última comunicación y telemetría NVR ya no están disponibles.
 
 # 16/12/2026
 

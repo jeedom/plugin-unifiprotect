@@ -1,32 +1,34 @@
-# UniFi Protect for Jeedom
+# UniFi Protect Plugin
 
-Jeedom connects directly to the UniFi console through the [official Protect Integration API](https://developer.ui.com/protect). The plugin discovers the NVR, cameras and chimes. It refreshes device states over HTTPS and receives live camera events via WebSocket.
+Jeedom connects directly to the UniFi Protect console via its [Official integration API](https://developer.ui.com/protect). The plugin detects the NVR, cameras, and doorbells. It receives camera events via WebSocket and updates the status of the devices via HTTPS.
 
-## Upgrading
+## Update from the previous version
 
-The upgrade removes the saved username and password. Prepare an API key and review scenarios before running device discovery. Existing devices are only migrated by a discovery you start yourself: the automatic daily sync creates new devices but leaves those from the previous version unchanged. Discovery reuses existing devices and preserves compatible command IDs. The following commands are removed from the profiles because the official Protect 7.4.119 API does not expose them.
+The username and password stored in the plugin are deleted upon update. Prepare an API key and check the scenarios that use the removed commands before running the device discovery. Existing devices are migrated only through this manually initiated discovery: the daily automatic synchronization creates new devices but does not modify those from the previous version.
 
-- **Cameras** — recording state, reading and changing the recording mode, event score and last seen time.
-- **Chimes** — last seen time.
-- **NVR** — uptime, last seen time, SSH state, error code, CPU, memory and storage metrics.
+During discovery, Jeedom reuses existing devices and retains the identifiers of compatible commands. The following commands are no longer available in the official API verified with Protect 7.4.119 and have been removed from the profiles.
 
-Per-user notification settings are also unavailable.
+- **Cameras** — recording status, playback, and changing the recording mode, details of the most recent event, and the last communication with Protect.
+- **Doorbells** — last communication with Protect.
+- **NVR** — uptime, last communication, SSH status, error code, and metrics for the processor, memory, and storage.
+
+Per-user notification settings are no longer available.
 
 ## Setup
 
-1. Open **Protect → Integrations** or **Settings → Control Plane → Integrations** on your UniFi console, depending on the version. Create and copy an API key with access to Protect.
-2. In Jeedom, enter the console’s local IP address or hostname, HTTPS port (443 by default) and API key.
-3. Save, click **Find UniFi Protect equipment** and restart the plugin daemon. Later changes to the address or the API key are picked up by the daemon without a restart.
-4. Adjust the device refresh interval if needed (default 3 seconds). Live events use a separate connection.
+1. On the UniFi console, open **Protect → Integrations** or **Settings → Control Plane → Integrations**, depending on the version. Create an API key with access to Protect and copy it.
+2. In the plugin settings, enter the console's local IP address or hostname, the HTTPS port (443 by default), and the API key.
+3. Save, click **Search for UniFi Protect devices**, then restart the plugin daemon. Any subsequent changes to the address or API key are reflected by the daemon without requiring a restart.
+4. If necessary, adjust the **refresh rate** for statuses (3 seconds by default). The event stream is independent of this interval.
 
-## Available information
+## Available Information
 
-- **NVR** — API availability and Protect version.
-- **Cameras and chimes** — connection state. The plugin displays device models and MAC addresses when supplied by Protect.
-- **Camera plugin** — if installed, cameras are created automatically with JPEG snapshots.
+- **NVR** — API accessibility and Protect version.
+- **Cameras and doorbells** — connection status. The model and MAC address are displayed when provided by the console.
+- **Camera Plugin** — if this plugin is installed, cameras are created automatically and JPEG snapshots are accessible from Jeedom.
 
-## Live events
+## Live Events
 
-The daemon receives new camera events, event times, last motion and doorbell rings. For smart zone detections, the event command reports the first detected type, such as `person` or `vehicle`. The last ring command is visible by default on recognized doorbells.
+The daemon receives new events, their dates, the last movement, and the last alarm. During intelligent zone detection, the **Event** command returns the first type detected, for example `person` or `vehicle`. The doorbell command is visible by default on supported doorbell models.
 
-The daemon reconnects to the local WebSocket automatically. Events missed while disconnected are not replayed. A manual refresh only updates device states.
+The WebSocket connection is local. After an interruption, the daemon automatically reconnects. Events that occurred during the interruption are not retrieved. A manual refresh updates only the statuses.
