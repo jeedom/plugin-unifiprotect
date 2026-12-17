@@ -178,15 +178,19 @@ class unifiprotect extends eqLogic {
 	 * @param bool $_migrate Convert equipment created by the former plugin to the new profiles.
 	 *                       Only a discovery started by the user does it: migration removes commands
 	 *                       that scenarios may still use.
+	 * @return bool Whether all three resources were synchronized.
 	 */
 	public static function sync($_migrate = false) {
 		$datas = self::serverInfo();
-		self::syncDevice($datas['nvr'], 'nvr', $_migrate);
-		foreach ($datas['cameras'] as $camera) {
+		if (isset($datas['nvr'])) {
+			self::syncDevice($datas['nvr'], 'nvr', $_migrate);
+		}
+		foreach ($datas['cameras'] ?? array() as $camera) {
 			self::syncDevice($camera, 'camera', $_migrate);
 			if (class_exists('camera')) {
 				$camera_jeedom = eqLogic::byLogicalId($camera['id'], 'camera');
-				if (!is_object($camera_jeedom)) {
+				$existing = is_object($camera_jeedom);
+				if (!$existing) {
 					$camera_jeedom = new camera();
 					$camera_jeedom->setIsEnable(1);
 					$camera_jeedom->setIsVisible(1);
@@ -201,7 +205,12 @@ class unifiprotect extends eqLogic {
 				$device = $camera_jeedom->getConfiguration('device');
 				if (isset($camera['type']) && is_string($camera['type']) && !in_array($camera['type'], array('', 'UNKNOWN'), true)
 					&& ($device === '' || $device === 'ubiquiti.g4_bullet')) {
-					$camera_jeedom->setConfiguration('device', 'ubiquiti.' . $camera['type']);
+					$profile = 'ubiquiti.' . $camera['type'];
+					$camera_jeedom->setConfiguration('device', $profile);
+					if ($existing) {
+						// Only change the image. Importing an empty Camera profile removes its commands.
+						$camera_jeedom->setConfiguration('applyDevice', $profile);
+					}
 				}
 				$camera_jeedom->save();
 				// A new device makes the Camera plugin import its profile, whose urlStream replaces
@@ -212,10 +221,11 @@ class unifiprotect extends eqLogic {
 				}
 			}
 		}
-		foreach ($datas['chimes'] as $chime) {
+		foreach ($datas['chimes'] ?? array() as $chime) {
 			self::syncDevice($chime, 'chime', $_migrate);
 		}
 		self::updateStates($datas);
+		return isset($datas['nvr'], $datas['cameras'], $datas['chimes']);
 	}
 
 	private static function syncDevice($device, $kind, $_migrate) {
@@ -296,6 +306,13 @@ class unifiprotect extends eqLogic {
 			}
 			throw new Exception(__('Réponse invalide de l’API officielle UniFi Protect', __FILE__) . ' : ' . $controller->get_last_error_message());
 		}
+		// Avoid repeating the same partial failure on every poll.
+		static $lastWarning = '';
+		$warning = $controller->get_last_error_message();
+		if ($warning !== '' && $warning !== $lastWarning) {
+			log::add('unifiprotect', 'warning', $warning);
+		}
+		$lastWarning = $warning;
 		return $datas;
 	}
 
@@ -364,8 +381,10 @@ class unifiprotect extends eqLogic {
 			return;
 		}
 		$id = $_event['id'];
-		$pending = isset(self::$_pendingSmartEvents[$id]);
-		if ($_action !== 'add' && !$pending) {
+		if (isset(self::$_publishedEvents[$id]) || $this->getCache('event::lastId') === $id) {
+			return;
+		}
+		if ($_action !== 'add' && !isset(self::$_pendingSmartEvents[$id])) {
 			return;
 		}
 		$type = $_event['type'];
@@ -375,28 +394,30 @@ class unifiprotect extends eqLogic {
 				$type = $smartTypes[0];
 			} elseif (empty($_event['end'])) {
 				// Protect may send the detected type only in a later update of the same event.
-				self::$_pendingSmartEvents[$id] = time();
+				self::$_pendingSmartEvents[$id] ??= time();
 				return;
 			}
 			// Otherwise the event ended without a type: publish smartDetectZone rather than nothing.
 		}
 		unset(self::$_pendingSmartEvents[$id]);
-		// A completed detection may have started before an event already published.
-		if (!$pending && (isset(self::$_publishedEvents[$id]) || $this->getCache('event::lastId') === $id
-			|| $this->getCache('event::lastStart', 0) > $_event['start'])) {
-			return;
+		$start = (float) $_event['start'];
+		$date = date('Y-m-d H:i:s', (int) ($start / 1000));
+		// A late ring can still be the latest ring even after a more recent motion.
+		if ($type === 'motion' || $type === 'ring') {
+			$command = $type === 'motion' ? 'lastMotion' : 'lastRing';
+			$key = 'event::' . $command . 'Start';
+			if ($start > $this->getCache($key, 0)) {
+				$this->checkAndUpdateCmd($command, $date);
+				$this->setCache($key, $start);
+			}
 		}
-		$date = date('Y-m-d H:i:s', (int) ($_event['start'] / 1000));
-		if ($type === 'motion') {
-			$this->checkAndUpdateCmd('lastMotion', $date);
-		} elseif ($type === 'ring') {
-			$this->checkAndUpdateCmd('lastRing', $date);
+		// Keep the event and its date together, including when a smart detection completes late.
+		if ($start >= $this->getCache('event::lastStart', 0)) {
+			$this->checkAndUpdateCmd('event::lastDate', $date);
+			$this->checkAndUpdateCmd('event::last', $type);
+			$this->setCache(array('event::lastId' => $id, 'event::lastStart' => $start));
 		}
-		$this->checkAndUpdateCmd('event::lastDate', $date);
-		$this->checkAndUpdateCmd('event::last', $type);
 		self::$_publishedEvents[$id] = time();
-		$this->setCache('event::lastId', $id);
-		$this->setCache('event::lastStart', max((float) $this->getCache('event::lastStart', 0), (float) $_event['start']));
 	}
 
 	public static function refreshDevices() {
@@ -413,12 +434,24 @@ class unifiprotect extends eqLogic {
 	}
 
 	private static function updateStates($datas) {
-		$devices = array_column(array_merge($datas['cameras'], $datas['chimes']), null, 'id');
+		$devices = array();
+		foreach (array('cameras', 'chimes') as $resource) {
+			if (isset($datas[$resource])) {
+				$devices[$resource] = array_column($datas[$resource], null, 'id');
+			}
+		}
 		foreach (self::byType('unifiprotect', true) as $eqLogic) {
-			$device = $eqLogic->getConfiguration('isNVR', false)
-				? $datas['nvr']
-				: ($devices[$eqLogic->getConfiguration('device_id')] ?? array('state' => 'DISCONNECTED', 'isConnected' => false));
-			$eqLogic->update_cmds($device);
+			if ($eqLogic->getConfiguration('isNVR', false)) {
+				if (isset($datas['nvr'])) {
+					$eqLogic->update_cmds($datas['nvr']);
+				}
+				continue;
+			}
+			$resource = $eqLogic->getConfiguration('isChime', false) ? 'chimes' : 'cameras';
+			if (isset($devices[$resource])) {
+				$id = $eqLogic->getConfiguration('device_id');
+				$eqLogic->update_cmds($devices[$resource][$id] ?? array('state' => 'DISCONNECTED', 'isConnected' => false));
+			}
 		}
 	}
 

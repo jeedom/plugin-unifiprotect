@@ -96,8 +96,8 @@ if (!isConnect()) {
 					return;
 				}
 				$('#div_alert').showAlert({
-					message: '{{Synchronisation réussie}}',
-					level: 'success'
+					message: data.result.complete ? '{{Synchronisation réussie}}' : '{{Synchronisation partielle. Consultez le journal unifiprotect pour plus de détails.}}',
+					level: data.result.complete ? 'success' : 'warning'
 				});
 				changed = 1;
 			}

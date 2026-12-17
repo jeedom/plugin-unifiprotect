@@ -83,6 +83,7 @@
         "Paramètres": "Settings",
         "Rechercher les équipements Unifi protect": "Find Unifi protect equipment",
         "Saisir le mot de passe": "Enter the password",
+        "Synchronisation partielle. Consultez le journal unifiprotect pour plus de détails.": "Some devices could not be synchronized. See the unifiprotect log for details.",
         "Synchronisation réussie": "Synchronization successful",
         "Unifi": "Unified",
         "Utilisateur": "User",

@@ -87,7 +87,7 @@ class unifiprotectapi {
     }
 
     /**
-     * Aggregate the three official resources used by the plugin.
+     * Omit failed resources so callers can distinguish an error from an empty list.
      *
      * @return array|false
      */
@@ -99,24 +99,26 @@ class unifiprotectapi {
             }
         }
 
-        $nvr = $this->get_nvr();
-        if ($nvr === false) {
+        $info = array();
+        $errors = array();
+        $authError = null;
+        foreach (array('nvr', 'cameras', 'chimes') as $resource) {
+            $data = $this->{'get_' . $resource}();
+            if ($data !== false) {
+                $info[$resource] = $data;
+                continue;
+            }
+            $errors[] = $resource . ': ' . $this->last_error_message;
+            if (in_array($this->last_http_code, array(401, 403), true)) {
+                $authError = $this->last_http_code;
+            }
+        }
+        $this->last_error_message = implode(' / ', $errors);
+        if (empty($info)) {
+            $this->last_http_code = $authError ?? $this->last_http_code;
             return false;
         }
-        $cameras = $this->get_cameras();
-        if ($cameras === false) {
-            return false;
-        }
-        $chimes = $this->get_chimes();
-        if ($chimes === false) {
-            return false;
-        }
-
-        return array(
-            'nvr' => $nvr,
-            'cameras' => $cameras,
-            'chimes' => $chimes,
-        );
+        return $info;
     }
 
     /** @return array|false */
