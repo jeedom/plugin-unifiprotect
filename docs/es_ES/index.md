@@ -4,7 +4,7 @@ Jeedom utiliza la [API oficial de UniFi Protect](https://developer.ui.com/protec
 
 ## Actualización
 
-La actualización elimina el usuario y la contraseña guardados. Prepare una clave API y revise los escenarios antes de buscar los dispositivos. La sincronización reutiliza los equipos y conserva los identificadores de los comandos compatibles.
+La actualización elimina el usuario y la contraseña guardados. Prepare una clave API y revise los escenarios antes de buscar los dispositivos. Los equipos existentes solo se migran con una búsqueda lanzada manualmente: la sincronización automática diaria crea los nuevos equipos, pero no modifica los de la versión anterior. La sincronización reutiliza los equipos y conserva los identificadores de los comandos compatibles.
 
 La API de Protect 7.4.119 no proporciona el estado ni el modo de grabación de las cámaras, la puntuación del evento, la última comunicación ni la telemetría del NVR. Los comandos correspondientes se eliminan al sincronizar. Tampoco se pueden modificar las notificaciones por usuario.
 

@@ -27,7 +27,7 @@ try {
 	ajax::init();
 
 	if (init('action') == 'syncUnifiProtect') {
-		unifiprotect::sync();
+		unifiprotect::sync(true);
 		ajax::success();
 	}
 

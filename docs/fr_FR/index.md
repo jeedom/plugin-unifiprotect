@@ -4,7 +4,7 @@ Jeedom se connecte directement à la console UniFi Protect via son [API d’int�
 
 ## Mise à jour depuis l’ancienne version
 
-L’utilisateur et le mot de passe enregistrés dans le plugin sont supprimés à la mise à jour. Préparez une clé API et vérifiez les scénarios qui utilisent les commandes retirées avant la première synchronisation.
+L’utilisateur et le mot de passe enregistrés dans le plugin sont supprimés à la mise à jour. Préparez une clé API et vérifiez les scénarios qui utilisent les commandes retirées avant de lancer la recherche des équipements. Les équipements existants ne sont migrés que par cette recherche lancée manuellement : la synchronisation automatique quotidienne crée les nouveaux équipements mais ne modifie pas ceux de l’ancienne version.
 
 Lors de la découverte, Jeedom réutilise les équipements existants et conserve les identifiants des commandes compatibles. Les commandes suivantes ne sont plus disponibles dans l’API officielle vérifiée avec Protect 7.4.119 et sont retirées des profils.
 
@@ -18,7 +18,7 @@ Le réglage des notifications par utilisateur n’est plus disponible.
 
 1. Sur la console UniFi, ouvrez **Protect → Intégrations** ou **Paramètres → Control Plane → Intégrations** selon la version. Créez une clé API ayant accès à Protect et copiez-la.
 2. Dans la configuration du plugin, saisissez l’adresse IP locale ou le nom d’hôte de la console, le port HTTPS (443 par défaut) et la clé API.
-3. Enregistrez, cliquez sur **Rechercher les équipements UniFi Protect**, puis redémarrez le démon du plugin.
+3. Enregistrez, cliquez sur **Rechercher les équipements UniFi Protect**, puis redémarrez le démon du plugin. Une modification ultérieure de l’adresse ou de la clé API est prise en compte par le démon sans redémarrage.
 4. Si nécessaire, ajustez la **fréquence de rafraîchissement** des états (3 secondes par défaut). Le flux d’événements est indépendant de cet intervalle. L’option **Désactiver les événements en direct** conserve le réglage de l’ancienne version.
 
 ## Informations disponibles

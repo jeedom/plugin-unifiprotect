@@ -23,6 +23,8 @@ class unifiprotect extends eqLogic {
 	/***************************Attributs*******************************/
 	/** @var \unifiprotectapi */
 	private static $_unifiprotectController = null;
+	/** Connection settings used by the cached controller */
+	private static $_unifiprotectSettings = null;
 	public static $_encryptConfigKey = array('controller_ip', 'controller_api_key');
 
 	public static function cronDaily() {
@@ -120,6 +122,11 @@ class unifiprotect extends eqLogic {
 	}
 
 	public static function getController() {
+		// The daemon keeps its client: drop it when the address or the API key changes.
+		if (self::$_unifiprotectController !== null && self::$_unifiprotectSettings !== self::connectionSettings()) {
+			log::add('unifiprotect', 'info', 'UniFi Protect connection settings changed, opening a new connection');
+			self::killController();
+		}
 		return self::$_unifiprotectController ?? self::login();
 	}
 
@@ -128,13 +135,20 @@ class unifiprotect extends eqLogic {
 			self::$_unifiprotectController->logout();
 		}
 		self::$_unifiprotectController = null;
+		self::$_unifiprotectSettings = null;
+	}
+
+	private static function connectionSettings() {
+		return array(
+			'url' => 'https://' . config::byKey('controller_ip', 'unifiprotect', '', true) . ':' . config::byKey('controller_port', 'unifiprotect', '443', true),
+			'api_key' => config::byKey('controller_api_key', 'unifiprotect', '', true),
+		);
 	}
 
 	public static function login() {
-		$controller_api_key = config::byKey('controller_api_key', 'unifiprotect', '', true);
-		$controller_url = 'https://' . config::byKey('controller_ip', 'unifiprotect', '', true) . ':' . config::byKey('controller_port', 'unifiprotect', '443', true);
+		$settings = self::connectionSettings();
 		try {
-			$controller = new unifiprotectapi($controller_api_key, $controller_url);
+			$controller = new unifiprotectapi($settings['api_key'], $settings['url']);
 			if ($controller->login() !== true) {
 				log::add('unifiprotect', 'warning', $controller->get_last_error_message());
 				return false;
@@ -144,14 +158,20 @@ class unifiprotect extends eqLogic {
 			return false;
 		}
 		self::$_unifiprotectController = $controller;
+		self::$_unifiprotectSettings = $settings;
 		return $controller;
 	}
 
-	public static function sync() {
+	/**
+	 * @param bool $_migrate Convert equipment created by the former plugin to the new profiles.
+	 *                       Only a discovery started by the user does it: migration removes commands
+	 *                       that scenarios may still use.
+	 */
+	public static function sync($_migrate = false) {
 		$datas = self::serverInfo();
-		self::syncDevice($datas['nvr'], 'nvr');
+		self::syncDevice($datas['nvr'], 'nvr', $_migrate);
 		foreach ($datas['cameras'] as $camera) {
-			self::syncDevice($camera, 'camera');
+			self::syncDevice($camera, 'camera', $_migrate);
 			if (class_exists('camera')) {
 				$camera_jeedom = eqLogic::byLogicalId($camera['id'], 'camera');
 				if (!is_object($camera_jeedom)) {
@@ -168,13 +188,17 @@ class unifiprotect extends eqLogic {
 			}
 		}
 		foreach ($datas['chimes'] as $chime) {
-			self::syncDevice($chime, 'chime');
+			self::syncDevice($chime, 'chime', $_migrate);
 		}
 		self::updateStates($datas);
 	}
 
-	private static function syncDevice($device, $kind) {
+	private static function syncDevice($device, $kind, $_migrate) {
 		$eqLogic = self::findEquipment($device, $kind);
+		if (is_object($eqLogic) && !$_migrate && !in_array($eqLogic->getConfiguration('type'), array('nvr', 'camera', 'chime'), true)) {
+			log::add('unifiprotect', 'info', 'Equipment ' . $eqLogic->getHumanName() . ' not migrated yet: run the device discovery from the plugin configuration');
+			return;
+		}
 		if (!is_object($eqLogic)) {
 			$eqLogic = new unifiprotect();
 			$eqLogic->setName($device['name']);
@@ -235,6 +259,10 @@ class unifiprotect extends eqLogic {
 		}
 		$datas = $controller->get_server_info();
 		if ($datas === false) {
+			// A revoked key must not stay cached in the daemon: log in again on the next attempt.
+			if (in_array($controller->get_last_http_code(), array(401, 403), true)) {
+				self::killController();
+			}
 			throw new Exception(__('Réponse invalide de l’API officielle UniFi Protect', __FILE__) . ' : ' . $controller->get_last_error_message());
 		}
 		return $datas;
@@ -267,7 +295,12 @@ class unifiprotect extends eqLogic {
 					}
 				}
 				if (isset($event['device']) && is_string($event['device']) && isset($cameras[$event['device']])) {
-					$cameras[$event['device']]->updateEvent($event);
+					// A failing command update must not stop the daemon nor drop the subscription.
+					try {
+						$cameras[$event['device']]->updateEvent($event);
+					} catch (Throwable $e) {
+						log::add('unifiprotect', 'error', 'Event update failed for ' . $cameras[$event['device']]->getHumanName() . ': ' . $e->getMessage());
+					}
 				}
 			}
 		} catch (RuntimeException $e) {

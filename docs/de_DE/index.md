@@ -4,7 +4,7 @@ Jeedom erkennt NVR, Kameras und Klingeln über die [offizielle UniFi Protect API
 
 ## Aktualisierung
 
-Beim Update werden der gespeicherte Benutzername und das Passwort entfernt. Erstellen Sie einen API-Schlüssel und prüfen Sie Ihre Szenarien vor der Gerätesuche. Die Synchronisierung verwendet vorhandene Geräte weiter und behält die IDs kompatibler Befehle bei.
+Beim Update werden der gespeicherte Benutzername und das Passwort entfernt. Erstellen Sie einen API-Schlüssel und prüfen Sie Ihre Szenarien vor der Gerätesuche. Bestehende Geräte werden nur durch eine manuell gestartete Gerätesuche migriert: Die automatische tägliche Synchronisierung legt neue Geräte an, ändert aber keine Geräte der vorherigen Version. Die Synchronisierung verwendet vorhandene Geräte weiter und behält die IDs kompatibler Befehle bei.
 
 Die API von Protect 7.4.119 liefert keinen Aufnahmestatus, keinen Aufnahmemodus, keine Ereignisbewertung, keinen letzten Kontakt und keine NVR-Telemetrie. Die zugehörigen Befehle werden bei der Synchronisierung entfernt. Benachrichtigungen einzelner Benutzer können nicht mehr geändert werden.
 
