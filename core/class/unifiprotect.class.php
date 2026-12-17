@@ -416,6 +416,10 @@ class unifiprotect extends eqLogic {
 			$this->checkAndUpdateCmd('event::lastDate', $date);
 			$this->checkAndUpdateCmd('event::last', $type);
 			$this->setCache(array('event::lastId' => $id, 'event::lastStart' => $start));
+		} else {
+			log::add('unifiprotect', 'debug', $this->getHumanName() . ' : événement ' . $type . ' (' . $id . ') du ' . $date
+				. ' non publié dans event::last, plus ancien que le dernier événement publié ('
+				. date('Y-m-d H:i:s', (int) ($this->getCache('event::lastStart', 0) / 1000)) . ')');
 		}
 		self::$_publishedEvents[$id] = time();
 	}
