@@ -6,12 +6,17 @@
 >
 >As a reminder, if there is no information about the update, it means that the update only involves documentation, translations, or text changes.
 
-# 2026-12-15
+# 2026-12-17
 
 - UniFi Protect now uses an API key. Enter it before running device discovery.
 - Motion, doorbell and detection events arrive live. The plugin reconnects automatically without replaying missed events.
 - Existing models, available device images and compatible command IDs are preserved.
-- Check your scenarios before the first sync. Recording mode and state, event score, last seen time and NVR telemetry are no longer available.
+- Existing devices are only migrated when you run device discovery yourself, never by the automatic daily sync. Check your scenarios before running it. Recording mode and state, event score, last seen time and NVR telemetry are no longer available.
+
+# 16/12/2026
+
+- Fixed the issue where the connection to Unifi Protect would drop every ~4 hours: the session is now renewed every time it expires, not just the first time ([#16](https://github.com/jeedom/plugin-unifiprotect/issues/16))
+- If an error occurs while retrieving information, the HTTP code is displayed in the log, and a new session is opened the next time the page is refreshed
 
 # 24/08/2026
 
